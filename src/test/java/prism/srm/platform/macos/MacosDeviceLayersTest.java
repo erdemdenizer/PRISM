@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import prism.srm.domain.DeviceLayer;
 import prism.srm.platform.macos.MacosDeviceRegistry.Interface;
 import prism.srm.platform.macos.MacosDeviceRegistry.Medium;
+import prism.srm.platform.macos.MacosDeviceRegistry.Provider;
 
 /**
  * The rules of {@link MacosDeviceLayers} against the shapes the IOKit registry and the kernel's
@@ -29,11 +30,16 @@ class MacosDeviceLayersTest {
     private static final int LINK_AGGREGATE = 0x88;
 
     private static Medium wholeMedium(String name, String interconnect) {
-        return new Medium(name, true, false, Optional.of(interconnect));
+        return new Medium(name, Provider.BLOCK_STORAGE_DRIVER, Optional.of(interconnect));
     }
 
+    /**
+     * A medium a storage layer published. The registry reads the interconnect for every medium and
+     * decides nothing, so the search up the parents answers with the hardware's interconnect here
+     * too; the rule must ignore it.
+     */
     private static Medium layeredMedium(String name) {
-        return new Medium(name, false, true, Optional.empty());
+        return new Medium(name, Provider.STORAGE_LAYER, Optional.of("Apple Fabric"));
     }
 
     // ----- Disks -----
@@ -76,14 +82,38 @@ class MacosDeviceLayersTest {
     /** The interconnect is documented as mandatory; without it the system said nothing usable. */
     @Test
     void aHardwareMediumWithoutTheMandatoryInterconnectIsUnknown() {
-        assertThat(MacosDeviceLayers.diskLayer(new Medium("disk8", true, false, Optional.empty())))
+        assertThat(MacosDeviceLayers.diskLayer(new Medium("disk8", Provider.BLOCK_STORAGE_DRIVER, Optional.empty())))
                 .isEqualTo(DeviceLayer.UNKNOWN);
+    }
+
+    /** An empty string is no more information than a missing key: hardware is not claimed from it. */
+    @Test
+    void aHardwareMediumWithABlankInterconnectIsUnknown() {
+        assertThat(MacosDeviceLayers.diskLayer(new Medium("disk8", Provider.BLOCK_STORAGE_DRIVER, Optional.of(""))))
+                .isEqualTo(DeviceLayer.UNKNOWN);
+        assertThat(MacosDeviceLayers.diskLayer(new Medium("disk8", Provider.BLOCK_STORAGE_DRIVER, Optional.of("   "))))
+                .isEqualTo(DeviceLayer.UNKNOWN);
+    }
+
+    /**
+     * A value the header does not define is still an interconnect a driver published, and only
+     * "Virtual Interface" is documented as meaning "not a storage device in actuality". Hardware is
+     * the deliberate answer; a future value that means virtual would have to be added here.
+     */
+    @Test
+    void aHardwareMediumWithAnUnexpectedInterconnectIsPhysical() {
+        assertThat(MacosDeviceLayers.diskLayer(
+                        new Medium("disk8", Provider.BLOCK_STORAGE_DRIVER, Optional.of("Thunderbolt"))))
+                .isEqualTo(DeviceLayer.PHYSICAL);
     }
 
     /** Neither a storage driver nor a scheme published it: nothing is known about its place. */
     @Test
     void aMediumOfAnUnknownKindIsUnknown() {
-        assertThat(MacosDeviceLayers.diskLayer(new Medium("disk9", false, false, Optional.empty())))
+        assertThat(MacosDeviceLayers.diskLayer(new Medium("disk9", Provider.OTHER, Optional.empty())))
+                .isEqualTo(DeviceLayer.UNKNOWN);
+        // Even with an interconnect the search found above it: nothing published it as storage.
+        assertThat(MacosDeviceLayers.diskLayer(new Medium("disk9", Provider.OTHER, Optional.of("USB"))))
                 .isEqualTo(DeviceLayer.UNKNOWN);
     }
 
@@ -130,6 +160,21 @@ class MacosDeviceLayersTest {
                 .isEqualTo(DeviceLayer.UNKNOWN);
     }
 
+    /**
+     * The type decides before the controller flag does. A master IOKit published an interface
+     * object for would otherwise be physical, and its members' bytes would be counted twice in the
+     * total: the one thing ADR-0005 decision 1 exists to prevent.
+     */
+    @Test
+    void anInterfaceOverMembersIsUnknownEvenWithAControllerDriver() {
+        assertThat(MacosDeviceLayers.networkLayer(new Interface("bridge0", BRIDGE, true)))
+                .isEqualTo(DeviceLayer.UNKNOWN);
+        assertThat(MacosDeviceLayers.networkLayer(new Interface("bond0", LINK_AGGREGATE, true)))
+                .isEqualTo(DeviceLayer.UNKNOWN);
+        assertThat(MacosDeviceLayers.networkLayer(new Interface("vlan0", L2VLAN, true)))
+                .isEqualTo(DeviceLayer.UNKNOWN);
+    }
+
     // ----- The maps the sources hand out -----
 
     /** Every media object of the registry is in the disk map under its BSD name. */
@@ -149,6 +194,15 @@ class MacosDeviceLayersTest {
                         Map.entry("disk0s2", DeviceLayer.LOGICAL),
                         Map.entry("disk3", DeviceLayer.LOGICAL),
                         Map.entry("disk7", DeviceLayer.LOGICAL));
+    }
+
+    /** A registry that lists nothing gives empty maps, not a failure. */
+    @Test
+    void anEmptyRegistryGivesEmptyMaps() {
+        MacosDeviceLayers layers = new MacosDeviceLayers(registry(List.of(), List.of()));
+
+        assertThat(layers.diskLayers()).isEmpty();
+        assertThat(layers.networkLayers()).isEmpty();
     }
 
     /** Every row of the interface table is in the network map under its name. */

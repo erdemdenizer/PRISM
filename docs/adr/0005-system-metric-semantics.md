@@ -103,19 +103,36 @@ of `MacosDeviceLayers`; in short:
   over everything listed would have been twice the truth.
 - **Network interfaces.** `PHYSICAL` is an interface IOKit publishes an `IONetworkInterface` for, which
   only a network controller driver does (`IOKit/network/IONetworkInterface.h`). An interface without one
-  was made inside the network stack and is `LOGICAL`.
+  is `LOGICAL`. The converse does not hold, and the known limit below says what that costs.
 - **Decision 1: a bridge, a link aggregate or a VLAN is `UNKNOWN`,** as on Linux for a bond or bridge
-  master. The listing comes from the JDK's `NetworkInterface`, which on macOS shows only interfaces that
-  carry an address, and such a master's members carry none, so counting the master as logical would drop
-  its traffic from the total without saying so. Unknown shows no total instead (decision 4). The
-  `bridge0` an Apple Silicon Mac creates for its Thunderbolt ports carries no address and is not listed,
-  so an ordinary Mac still gets its totals.
-- **Decision 2: `awdl0` and `llw0` are `LOGICAL`,** so what Apple Wireless Direct Link carries is in no
-  total. Apple documents neither interface, so it cannot be established that `en0`'s counters already
-  hold those bytes, and claiming them would risk counting them twice. Measured on this Mac the amount is
-  small (0.6 MiB received against 1.0 GiB on `en0`), and it is a stated limit, not a silent one.
-- **Decision 3: a disk whose driver publishes no `Physical Interconnect`** - which the header documents as
-  mandatory - **is `UNKNOWN`,** which costs the total rather than guessing the disk is hardware.
+  master, but for two different reasons and a stricter rule. The listing comes from the JDK's
+  `NetworkInterface`, which on macOS shows only interfaces that carry an address. A bridge's and an
+  aggregate's members carry none, so counting the master as logical would drop its traffic from the
+  total without saying so. A VLAN's parent usually does carry an address, so that reason does not apply
+  there; the reason there is that nothing documented tells PRISM which interface a VLAN sits on, so it
+  cannot know whether the parent is listed and counting the same bytes or unaddressed and counting them
+  nowhere. Linux can read membership and so marks a master unknown only when a physical port really is
+  enslaved to it; macOS gives no membership to read, so the stricter rule is the only honest one.
+  Unknown shows no total instead (decision 4). The `bridge0` an Apple Silicon Mac creates for its
+  Thunderbolt ports carries no address and is not listed, so an ordinary Mac still gets its totals.
+- **Decision 2: `awdl0`, `llw0` and `ap1` are `LOGICAL`,** so what Apple Wireless Direct Link and Wi-Fi
+  sharing carry is in no total. Apple documents none of the three, so it cannot be established that
+  `en0`'s counters already hold those bytes, and claiming them would risk counting them twice. Measured
+  on this Mac the amount is small (0.6 MiB received against 1.0 GiB on `en0`), and it is a stated limit,
+  not a silent one. `ap1` is the sharper case: IOKit does publish an object for it, an
+  `IOSkywalkNetworkInterface`, which is not an `IONetworkInterface` and which class matching therefore
+  does not reach. Apple ships no public header for that class, so matching it would mean matching an
+  undocumented kernel class, which rule 5 forbids. The same family is why `en0` is matched today only
+  because the Wi-Fi driver still publishes it as an `IOSkywalkLegacyEthernetInterface`; if a future
+  macOS drops the legacy class, Wi-Fi would be called logical and the network total would be near zero.
+  `MacosDeviceLayersOnTheRunningSystemTest` is what would show it.
+- **Decision 3: a disk whose driver publishes no `Physical Interconnect`, or an empty one** - the header
+  documents the key as mandatory - **is `UNKNOWN`,** which costs the total rather than guessing the disk
+  is hardware. A RAM disk is `LOGICAL` by the same interconnect value as a disk image; unlike an image,
+  nothing below it writes its bytes, so they are in no total rather than counted twice.
+- **Not `kIOMediaWholeKey`.** "Whole" looks like the fact to use for disks and is not: `IOMedia.h`
+  defines it as the whole disk "or a virtual replica thereof", and on an Apple Silicon Mac `disk0` and
+  all three synthesized APFS disks answer true. A rule built on it would double the disk total.
 
 Verified on macOS 26.6.2 (arm64, Apple M2): `MacosDeviceLayersOnTheRunningSystemTest`, and by hand against
 a disk image attached with `hdiutil`, which was classified `LOGICAL`.

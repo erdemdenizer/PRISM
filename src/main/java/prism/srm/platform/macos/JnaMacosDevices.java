@@ -105,13 +105,29 @@ final class JnaMacosDevices implements MacosDeviceRegistry {
 
     private static final int IFDATA_GENERAL = 1;
 
-    /** An interface table larger than this is not read; no system has so many interfaces. */
-    private static final int MAX_INTERFACES = 4_096;
+    /**
+     * The highest row the interface table can have. {@code ifcount} is not a count of interfaces
+     * but {@code if_index}, the highest index the kernel has ever handed out: xnu increments it per
+     * new interface unit and reuses a free slot only once it reaches {@code UINT16_MAX}
+     * (bsd/net/if.c, {@code if_next_index}). A detached interface keeps its index, so the ceiling
+     * is the kernel's own, 65535, and the loop costs that many reads at worst.
+     */
+    private static final int MAX_INTERFACE_INDEX = 65_535;
+
+    /** A row of the interface table larger than this is not read; one is 180 bytes on macOS 26. */
+    private static final long MAX_ROW_SIZE = 64 * 1024;
+
+    /** {@code ENOENT}, sys/errno.h: the row index names no interface. */
+    private static final int ENOENT = 2;
 
     @Override
     public List<Medium> media() {
         List<Medium> media = new ArrayList<>();
-        IOIterator iterator = matching(MEDIA_CLASS);
+        PointerByReference found = matching(MEDIA_CLASS);
+        if (found.getValue() == null) {
+            return media;
+        }
+        IOIterator iterator = new IOIterator(found.getValue());
         try {
             for (IORegistryEntry entry = iterator.next(); entry != null; entry = iterator.next()) {
                 try {
@@ -131,7 +147,11 @@ final class JnaMacosDevices implements MacosDeviceRegistry {
 
     @Override
     public List<Interface> interfaces() {
-        Set<String> hardware = hardwareInterfaceNames();
+        // The kernel's table is read first and IOKit second. An interface that attaches between the
+        // two is then missing from the table, so it has no entry at all and the caller takes it as
+        // unknown, which costs the total. Read the other way round it would be in the table without
+        // an IOKit object yet, and would be called logical: its traffic would leave the total
+        // silently, and the cache would keep that answer (ADR-0005 decision 4).
         int count = interfaceCount();
         if (count <= 0) {
             return List.of();
@@ -145,28 +165,50 @@ final class JnaMacosDevices implements MacosDeviceRegistry {
                 length.setValue(size);
                 int[] name = {CTL_NET, PF_LINK, NETLINK_GENERIC, IFMIB_IFDATA, row, IFDATA_GENERAL};
                 if (SystemB.INSTANCE.sysctl(name, name.length, buffer, length, null, LibCAPI.size_t.ZERO) != 0) {
-                    // A row removed since the count was read (an interface that went): left out, so
-                    // the caller takes that interface as unknown rather than guessing.
-                    continue;
+                    int errno = Native.getLastError();
+                    if (errno == ENOENT) {
+                        // The index names no interface: one that went since the count was read, or
+                        // one of the gaps the kernel leaves. Left out, so the caller takes it as
+                        // unknown rather than guessing.
+                        continue;
+                    }
+                    throw new IllegalStateException(
+                            "sysctl net.link.generic.ifdata row " + row + " failed: errno " + errno);
                 }
                 if (length.longValue() < IfMibData.HEAD_SIZE) {
                     continue;
                 }
                 IfMibData read = new IfMibData(buffer);
                 String interfaceName = read.name();
+                // An interface that is not fully attached gives a zeroed row with a successful
+                // read (xnu bsd/net/if_mib.c only fills the name once it is attached), so a row
+                // without a name is one there is nothing to say about yet.
                 if (!interfaceName.isEmpty()) {
-                    rows.add(new Interface(
-                            interfaceName, Byte.toUnsignedInt(read.ifi_type), hardware.contains(interfaceName)));
+                    rows.add(new Interface(interfaceName, Byte.toUnsignedInt(read.ifi_type), false));
                 }
             }
         }
-        return rows;
+        Set<String> hardware = hardwareInterfaceNames();
+        return rows.stream()
+                .map(row -> new Interface(row.name(), row.type(), hardware.contains(row.name())))
+                .toList();
     }
 
     /** The BSD names of the interfaces IOKit publishes an {@code IONetworkInterface} for. */
     private static Set<String> hardwareInterfaceNames() {
-        Set<String> names = new HashSet<>();
-        IOIterator iterator = matching(NETWORK_INTERFACE_CLASS);
+        return new HashSet<>(bsdNamesOf(NETWORK_INTERFACE_CLASS));
+    }
+
+    /**
+     * The BSD names of the services of a class, or an empty list when there are none.
+     */
+    private static List<String> bsdNamesOf(String className) {
+        PointerByReference found = matching(className);
+        if (found.getValue() == null) {
+            return List.of();
+        }
+        List<String> names = new ArrayList<>();
+        IOIterator iterator = new IOIterator(found.getValue());
         try {
             for (IORegistryEntry entry = iterator.next(); entry != null; entry = iterator.next()) {
                 try {
@@ -184,32 +226,46 @@ final class JnaMacosDevices implements MacosDeviceRegistry {
         return names;
     }
 
-    private static IOIterator matching(String className) {
-        IOIterator iterator = IOKitUtil.getMatchingServices(className);
-        if (iterator == null) {
-            throw new IllegalStateException("IOServiceGetMatchingServices(" + className + ") gave no iterator");
+    /**
+     * The iterator over the services of a class. A null iterator is a success, not a failure:
+     * IOKitLib.h documents it as "the iteration was successful but found no matching services", and
+     * jna-platform's helper answers null for that and for a failed call alike, so the call is made
+     * here and its own return code is read. The matching dictionary's one reference is consumed by
+     * the call either way, so nothing leaks.
+     */
+    private static PointerByReference matching(String className) {
+        PointerByReference found = new PointerByReference();
+        int result = IOKit.INSTANCE.IOServiceGetMatchingServices(
+                IOKitUtil.getMasterPort(), IOKit.INSTANCE.IOServiceMatching(className), found);
+        if (result != 0) {
+            throw new IllegalStateException(
+                    "IOServiceGetMatchingServices(" + className + ") failed: 0x" + Integer.toHexString(result));
         }
-        return iterator;
+        return found;
     }
 
     /** What publishes the media object, and what the hardware above it is attached to. */
     private static Medium mediumOf(IORegistryEntry media, String bsdName) {
-        boolean byStorageDriver = false;
-        boolean byStorageLayer = false;
+        Provider provider = Provider.OTHER;
         PointerByReference parent = new PointerByReference();
         if (IOKit.INSTANCE.IORegistryEntryGetParentEntry(media, SERVICE_PLANE, parent) == 0
                 && parent.getValue() != null) {
-            IORegistryEntry provider = new IORegistryEntry(parent.getValue());
+            IORegistryEntry publisher = new IORegistryEntry(parent.getValue());
             try {
-                byStorageDriver = provider.conformsTo(BLOCK_STORAGE_DRIVER_CLASS);
-                byStorageLayer = !byStorageDriver && provider.conformsTo(STORAGE_CLASS);
+                // IOBlockStorageDriver is itself an IOStorage, so it is asked about first.
+                if (publisher.conformsTo(BLOCK_STORAGE_DRIVER_CLASS)) {
+                    provider = Provider.BLOCK_STORAGE_DRIVER;
+                } else if (publisher.conformsTo(STORAGE_CLASS)) {
+                    provider = Provider.STORAGE_LAYER;
+                }
             } finally {
-                provider.release();
+                publisher.release();
             }
         }
-        // Only a whole hardware medium needs the interconnect; for a layer above one it says nothing.
-        Optional<String> interconnect = byStorageDriver ? physicalInterconnect(media) : Optional.empty();
-        return new Medium(bsdName, byStorageDriver, byStorageLayer, interconnect);
+        // Read whatever the system says and decide nothing here: the search walks the parents, so a
+        // media object above a layer answers with the hardware's interconnect, and it is for
+        // MacosDeviceLayers to say that the fact means nothing there.
+        return new Medium(bsdName, provider, physicalInterconnect(media));
     }
 
     /** "Physical Interconnect" of the "Protocol Characteristics" of the media or of a parent of it. */
@@ -268,8 +324,8 @@ final class JnaMacosDevices implements MacosDeviceRegistry {
                         "sysctl net.link.generic.system.ifcount failed: errno " + Native.getLastError());
             }
             int count = buffer.getInt(0);
-            if (count < 0 || count > MAX_INTERFACES) {
-                throw new IllegalStateException("The interface table says it has " + count + " rows");
+            if (count < 0 || count > MAX_INTERFACE_INDEX) {
+                throw new IllegalStateException("The interface table's highest index is " + count);
             }
             return count;
         }
@@ -284,9 +340,9 @@ final class JnaMacosDevices implements MacosDeviceRegistry {
                     "sysctl net.link.generic.ifdata length failed: errno " + Native.getLastError());
         }
         long size = length.longValue();
-        if (size < IfMibData.HEAD_SIZE) {
-            throw new IllegalStateException(
-                    "A row of the interface table is " + size + " bytes, shorter than the fields read");
+        if (size < IfMibData.HEAD_SIZE || size > MAX_ROW_SIZE) {
+            throw new IllegalStateException("A row of the interface table is " + size
+                    + " bytes, which is shorter than the fields read or longer than a row can be");
         }
         return size;
     }
