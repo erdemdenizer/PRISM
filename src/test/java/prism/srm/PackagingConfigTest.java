@@ -11,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.spi.ToolProvider;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledOnOs;
@@ -95,6 +96,27 @@ class PackagingConfigTest {
                 .contains("\"/usr/bin/codesign\", \"--force\", \"--sign\", \"-\"")
                 .contains("\"/usr/bin/ditto\"")
                 .contains("\"--keepParent\"");
+    }
+
+    /**
+     * Every image carries PRISM's own icon (packaging/icons/README.md), the format its system
+     * reads: without {@code --icon} jpackage puts its default in the taskbar or the Dock. The macOS
+     * tool and verifier also check that the bundle's icon is the master, byte for byte.
+     */
+    @Test
+    void everyImageCarriesPrismsIcon() throws IOException {
+        Map<String, String> icons = Map.of("windows", "prism.ico", "linux", "prism.png", "macos", "prism.icns");
+        for (Map.Entry<String, String> icon : icons.entrySet()) {
+            assertThat(Path.of("packaging", "icons", icon.getValue())).isRegularFile();
+            assertThat(Files.readString(Path.of("packaging", icon.getKey(), "PackageImage.java")))
+                    .as(icon.getKey())
+                    .contains("\"--icon\"")
+                    .contains("\"" + icon.getValue() + "\"");
+        }
+        assertThat(Files.readString(Path.of("packaging", "macos", "PackageImage.java")))
+                .contains("CFBundleIconFile");
+        assertThat(Files.readString(Path.of("packaging", "macos", "verify-image.sh")))
+                .contains("check icon-is-prisms");
     }
 
     /**

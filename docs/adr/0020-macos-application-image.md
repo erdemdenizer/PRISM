@@ -55,8 +55,10 @@ change to the plist breaks the seal:
 | `NSHighResolutionCapable` | the Boolean `true` | Apple documents it as a Boolean; jpackage writes the string `"true"` |
 | `NSMicrophoneUsageDescription` | removed | jpackage's template adds it. PRISM never asks for the microphone, and a system utility does not carry a purpose string it has no use for |
 
-No icon: the repository has none, none is designed here, and jpackage's default is accepted, as ADR-0017 says
-for Windows.
+The icon is PRISM's own, `packaging/icons/prism.icns` (16 to 1024 px), given to jpackage with `--icon`, so the Dock
+and Finder show the prism and not jpackage's default. The first image built on a Mac (2026-11-29) predates the icon
+and showed the default in the Dock; since then the packaging tool refuses a bundle whose `CFBundleIconFile` is not
+that file byte for byte, and `verify-image.sh` checks the same (`icon-is-prisms`).
 
 ### Signing, and what a user will see
 

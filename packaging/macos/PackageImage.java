@@ -37,6 +37,9 @@ public final class PackageImage {
     /** The team's identifier. No personal name anywhere in the product or its branding. */
     private static final String BUNDLE_IDENTIFIER = "org.prism.srm";
 
+    /** PRISM's icon for macOS, 16 to 1024 px (packaging/icons/README.md); the Dock and Finder show it. */
+    private static final Path ICON = Path.of("packaging", "icons", "prism.icns");
+
     private static final List<String> LAUNCHERS = List.of("PRISM", "prism-demo");
 
     /**
@@ -90,6 +93,8 @@ public final class PackageImage {
                 BUNDLE_IDENTIFIER,
                 "--mac-package-name",
                 "PRISM",
+                "--icon",
+                ICON.toString(),
                 "--input",
                 input.toString(),
                 "--main-jar",
@@ -272,7 +277,7 @@ public final class PackageImage {
 
     /** What can be told from the files of the bundle. */
     private static void check(Path bundle, List<String> modules, String version, String bundleVersion)
-            throws IOException {
+            throws Exception {
         Path contents = bundle.resolve("Contents");
         for (String launcher : LAUNCHERS) {
             Path binary = contents.resolve("MacOS").resolve(launcher);
@@ -319,6 +324,20 @@ public final class PackageImage {
         }
         if (!"true".equals(plistValue(bundle, "NSHighResolutionCapable"))) {
             throw new IllegalStateException("Info.plist does not say the bundle is high-resolution capable");
+        }
+        // The icon the bundle names must be PRISM's own, byte for byte: without --icon jpackage
+        // puts its default there, and the Dock shows that instead.
+        // Apple lets the key leave out the .icns extension.
+        String iconFile = plistValue(bundle, "CFBundleIconFile");
+        Path bundledIcon = contents.resolve("Resources").resolve(iconFile);
+        if (!iconFile.endsWith(".icns")) {
+            bundledIcon = contents.resolve("Resources").resolve(iconFile + ".icns");
+        }
+        if (iconFile.isBlank() || !Files.isRegularFile(bundledIcon)) {
+            throw new IllegalStateException("Info.plist names no icon the bundle holds: " + iconFile);
+        }
+        if (!sha256(bundledIcon).equals(sha256(ICON))) {
+            throw new IllegalStateException("The bundle's icon " + iconFile + " is not " + ICON);
         }
         if (plist.contains("NSMicrophoneUsageDescription")) {
             throw new IllegalStateException("Info.plist still asks for the microphone");

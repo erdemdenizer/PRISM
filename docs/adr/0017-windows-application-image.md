@@ -99,5 +99,5 @@ Some checks need what the delivered launchers do not offer. They use test copies
 - The product depends on an undocumented key. The guards above turn a silent change into a refused package. They do not
   remove the dependency.
 - Without the launcher's job, nothing ends the JVM when a launcher parent dies, because there is no parent.
-- Not covered: the executables are not code-signed, so SmartScreen may warn. There is no icon of the product yet, because
-  branding is separate work. Linux and macOS packaging are outside milestone 13 (K7).
+- Not covered: the executables are not code-signed, so SmartScreen may warn. There was no icon of the product when this was
+  decided; PRISM's own icon, `packaging/icons/prism.ico`, has been given with `--icon` since 2026-11-28. Linux and macOS packaging are outside milestone 13 (K7).

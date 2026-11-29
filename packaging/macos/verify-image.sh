@@ -109,6 +109,18 @@ check plist-NSHighResolutionCapable "$(is "$(plist_value NSHighResolutionCapable
     "$(plist_value NSHighResolutionCapable)"
 check plist-no-microphone "$( plist_value NSMicrophoneUsageDescription > /dev/null 2>&1 && echo false || echo true)" \
     'PRISM carries no microphone purpose string'
+# The icon the Dock and Finder show: the file the bundle names must be PRISM's own, byte for byte,
+# not jpackage's default. Apple lets the key leave out the .icns extension.
+icon_name="$(plist_value CFBundleIconFile)"
+icon_path="$bundle/Contents/Resources/$icon_name"
+case "$icon_name" in *.icns) ;; *) icon_path="$icon_path.icns" ;; esac
+icon_master="$here/../icons/prism.icns"
+if [ -n "$icon_name" ] && [ -f "$icon_path" ] && [ -f "$icon_master" ]; then
+    check icon-is-prisms "$(is "$(shasum -a 256 "$icon_path" | cut -d' ' -f1)" "$(shasum -a 256 "$icon_master" | cut -d' ' -f1)")" \
+        "CFBundleIconFile=$icon_name, compared with packaging/icons/prism.icns"
+else
+    check icon-is-prisms false "CFBundleIconFile=${icon_name:-none}; bundled file or packaging/icons/prism.icns missing"
+fi
 
 # ----- The signature a user's Gatekeeper will see -----
 scenario=signature
