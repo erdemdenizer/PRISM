@@ -195,6 +195,14 @@ tests ran in CI on all three systems:
   recovered by 0.94 M; the resident memory was 313 MiB for 256 MiB held.
 - **macOS:** the signal fell by only 0.23–0.28 M, which confirms why macOS is not validated.
 
+**macOS on a real Mac (2026-11-29; the table is unchanged).** On a borrowed Apple Silicon Mac the
+signal fell by 0.75, 0.72 and 0.44 M (M = 512 MiB) and the resident memory was 312 MiB for 256 MiB
+held. Pages the compressor cannot squeeze fell by the same 0.88–0.91 M as ordinary ones, so the
+earlier supposition that the compressor explains the small fall is wrong: the spread follows how
+busy the machine is. macOS stays unvalidated because Apple documents no amount-valued signal of
+available memory, not because the reading is bad:
+[macos-oom-signal-investigation.md](../evidence/macos-oom-signal-investigation.md).
+
 Items 3 and 4 below are still open. Runs, skips and lines:
 [m11-ci-cross-platform-3d6e4eb.md](../evidence/m11-ci-cross-platform-3d6e4eb.md).
 

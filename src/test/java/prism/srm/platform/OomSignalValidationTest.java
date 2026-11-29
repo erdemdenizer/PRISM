@@ -20,8 +20,9 @@ import org.junit.jupiter.api.condition.OS;
  *
  * <p>On Windows and Linux the signal is documented and this test is the evidence that PRISM reads
  * it: below the thresholds the test fails, it never skips. On macOS it only reports what it
- * measured: the compressor may keep pages that are nearly all zero out of physical memory, so a
- * smaller fall there is no defect, and the signal stays unvalidated (O17).
+ * measured. Apple documents no amount-valued signal of available memory, so the signal stays
+ * unvalidated however well it tracks (O17); on a real Mac it fell by 0.44 to 0.75 M, and pages the
+ * compressor cannot squeeze fell no less (ADR-0015 §7, 2026-11-29).
  */
 @EnabledOnOs({OS.WINDOWS, OS.LINUX, OS.MAC})
 class OomSignalValidationTest {
