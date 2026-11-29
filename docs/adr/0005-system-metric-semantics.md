@@ -82,3 +82,40 @@ listed counts the same bytes several times.
 - An `Error` in a sampling cycle is logged and rethrown, which ends monitoring; nothing
   above the monitor is told yet. Milestone 3, which owns start-up and shutdown, decides
   how the application reacts to a monitor that has stopped.
+
+## Amendment, 2026-11-29: the macOS layer sources
+
+Decision 5 said "Linux and macOS: unknown for now". Linux has had `LinuxDeviceLayers` (sysfs) since then,
+and macOS now has `MacosDeviceLayers`. The rule stays rule 5's: a documented fact of the system, never a
+device name. What the two macOS facts are, and the three decisions that needed making, are in the javadoc
+of `MacosDeviceLayers`; in short:
+
+- **Disks.** The layer comes from what publishes the disk's `IOMedia` object. An `IOBlockStorageDriver`
+  publishes the whole medium of one block storage device and holds the one byte counter of that hardware
+  (`IOKit/storage/IOBlockStorageDriver.h`); its `Protocol Characteristics` then say what the device is,
+  and the documented value `Virtual Interface` means a device "being made to look like a storage device,
+  but is not such in actuality, such as a File or RAM"
+  (`IOKit/storage/IOStorageProtocolCharacteristics.h`), which is a disk image or a RAM disk and so
+  `LOGICAL`. Any other `IOStorage` provider drives new content on a medium that already exists
+  (`IOKit/storage/IOStorage.h`, `kIOStorageCategory`): a partition, an APFS container's synthesized disk
+  and an APFS volume are `LOGICAL`. This matters on every Mac: measured on an Apple Silicon Mac, the
+  synthesized disks `disk1`, `disk2` and `disk3` together reported the same bytes as `disk0`, so a sum
+  over everything listed would have been twice the truth.
+- **Network interfaces.** `PHYSICAL` is an interface IOKit publishes an `IONetworkInterface` for, which
+  only a network controller driver does (`IOKit/network/IONetworkInterface.h`). An interface without one
+  was made inside the network stack and is `LOGICAL`.
+- **Decision 1: a bridge, a link aggregate or a VLAN is `UNKNOWN`,** as on Linux for a bond or bridge
+  master. The listing comes from the JDK's `NetworkInterface`, which on macOS shows only interfaces that
+  carry an address, and such a master's members carry none, so counting the master as logical would drop
+  its traffic from the total without saying so. Unknown shows no total instead (decision 4). The
+  `bridge0` an Apple Silicon Mac creates for its Thunderbolt ports carries no address and is not listed,
+  so an ordinary Mac still gets its totals.
+- **Decision 2: `awdl0` and `llw0` are `LOGICAL`,** so what Apple Wireless Direct Link carries is in no
+  total. Apple documents neither interface, so it cannot be established that `en0`'s counters already
+  hold those bytes, and claiming them would risk counting them twice. Measured on this Mac the amount is
+  small (0.6 MiB received against 1.0 GiB on `en0`), and it is a stated limit, not a silent one.
+- **Decision 3: a disk whose driver publishes no `Physical Interconnect`** - which the header documents as
+  mandatory - **is `UNKNOWN`,** which costs the total rather than guessing the disk is hardware.
+
+Verified on macOS 26.6.2 (arm64, Apple M2): `MacosDeviceLayersOnTheRunningSystemTest`, and by hand against
+a disk image attached with `hdiutil`, which was classified `LOGICAL`.
