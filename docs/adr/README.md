@@ -31,3 +31,4 @@ enforced on an operating system, a coverage threshold.
 | [0017](0017-windows-application-image.md) | The Windows application image, its launchers and what guards them | Proposed (milestone 13) |
 | [0018](0018-linux-application-image.md) | The Linux application image | Accepted (2026-11-27; verified on Ubuntu 24.04 desktop) |
 | [0019](0019-title-bar-colors-on-windows.md) | Title bar colors on Windows 11, set on the JavaFX Application Thread | Accepted (2026-11-27; run on Windows 11) |
+| [0020](0020-macos-application-image.md) | The macOS application image | Proposed (2026-11-29; verify-image.sh passed on a macOS 26.6.2 Apple Silicon desktop) |
