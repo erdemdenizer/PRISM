@@ -49,8 +49,8 @@ change to the plist breaks the seal:
 | Key | Value | Why |
 |---|---|---|
 | `CFBundleIdentifier` | `org.prism.srm` | the team's identifier; no personal name anywhere (`--mac-package-identifier`) |
-| `CFBundleShortVersionString` | the project's version, `0.1.0` | the release the user reads |
-| `CFBundleVersion` | `1.1.0` | jpackage refuses an `--app-version` whose first number is zero ("The first number in an app-version cannot be zero or negative"), and Apple's key is a build version that must rise. While the product's major version is 0 the build version is 1 with the product's minor and patch, so it rises with the product; from 1.0.0 on the two are the same. The step down at that release is for the team to settle then |
+| `CFBundleShortVersionString` | the project's version, `1.0.0` | the release the user reads |
+| `CFBundleVersion` | `1.0.0` | jpackage refuses an `--app-version` whose first number is zero ("The first number in an app-version cannot be zero or negative"), and Apple's key is a build version that must rise. While the product's major version was 0 the build version was 1 with the product's minor and patch; from 1.0.0 on the two are the same. The step down from `1.1.0` (0.1.0's build version) to `1.0.0` harms no one: no 0.x bundle was ever published; the only one stayed on the validation Mac |
 | `LSMinimumSystemVersion` | `11.0` | the launcher and the runtime jpackage produces from this JDK declare `minos 11.0` in their `LC_BUILD_VERSION`. jpackage's own template writes 10.11, a promise the binaries break |
 | `NSHighResolutionCapable` | the Boolean `true` | Apple documents it as a Boolean; jpackage writes the string `"true"` |
 | `NSMicrophoneUsageDescription` | removed | jpackage's template adds it. PRISM never asks for the microphone, and a system utility does not carry a purpose string it has no use for |

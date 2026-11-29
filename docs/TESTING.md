@@ -115,8 +115,8 @@ exits by itself. It is built by `./mvnw -q package` (and by `verify`) as a jar w
 dependencies, and started with the JDK of the project:
 
 ```
-java -jar target/prism-0.1.0-demo.jar --cpu 25 --memory 256MiB --duration 5m
-java -jar target/prism-0.1.0-demo.jar --help
+java -jar target/prism-1.0.0-demo.jar --cpu 25 --memory 256MiB --duration 5m
+java -jar target/prism-1.0.0-demo.jar --help
 java -cp target/classes prism.srm.demo.DemoWorkload --duration 10s     # after ./mvnw -q compile
 ```
 
@@ -149,7 +149,7 @@ workload fell to 23 MiB within a minute while its working set still read 302 MiB
 It prints one line per event, `key=value` pairs in ASCII, and a status line every 5 s:
 
 ```
-prism-demo 0.1.0
+prism-demo 1.0.0
 event=start pid=31872 processors=16 physical=29.86GiB cap=1.00GiB cpu=25.0 workers=4 duty=1.00 memory=256MiB duration=20s mode=cpu+memory
 event=memory status=allocated bytes=268435456 chunks=16 millis=59
 event=status elapsed=5s remaining=15s cpu-self=24.6 memory=256MiB
