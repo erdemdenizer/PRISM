@@ -385,6 +385,8 @@ public final class PackageImage {
                         copied, java.nio.file.attribute.PosixFilePermissions.fromString("rwxr-xr-x"));
             }
         }
+        // The master the verifier compares the bundle's icon with (icon-is-prisms), beside it.
+        Files.copy(ICON, out.resolve("prism.icns"));
     }
 
     private static void delete(Path folder) throws IOException {
