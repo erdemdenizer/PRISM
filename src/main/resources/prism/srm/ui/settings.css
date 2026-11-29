@@ -103,7 +103,8 @@
   -fx-text-fill: -srm-text;
 }
 
-.settings-appearance:focus-visible {
+.settings-appearance:focus-visible,
+.settings-unit:focus-visible {
   -fx-border-color: -srm-focus-ring;
 }
 
