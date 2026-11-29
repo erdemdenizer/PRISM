@@ -20,6 +20,20 @@
     <Bug pattern="UWF_UNWRITTEN_PUBLIC_OR_PROTECTED_FIELD,NP_UNWRITTEN_PUBLIC_OR_PROTECTED_FIELD,UUF_UNUSED_PUBLIC_OR_PROTECTED_FIELD"/>
   </Match>
   <!--
+    IfMibData is a JNA Structure over the head of macOS's struct ifmibdata (net/if_mib.h), which
+    sysctl fills; it is the macOS device layers' counterpart of KinfoProc above and has the same
+    unavoidable consequence. PRISM reads two of its fields, ifmd_name and ifi_type. The six between
+    them (ifmd_pcount, ifmd_flags, ifmd_snd_len, ifmd_snd_maxlen, ifmd_snd_drops, ifmd_filler) are
+    never read by PRISM and must still be declared, because their places are what put ifi_type at
+    offset 52, where the kernel writes the first byte of struct if_data64. Removing them would not
+    tidy the class; it would make it read the wrong byte. IfMibDataTest pins every offset, and a
+    macOS-only case checks the live table against them.
+  -->
+  <Match>
+    <Class name="prism.srm.platform.macos.IfMibData"/>
+    <Bug pattern="UWF_UNWRITTEN_PUBLIC_OR_PROTECTED_FIELD,NP_UNWRITTEN_PUBLIC_OR_PROTECTED_FIELD,UUF_UNUSED_PUBLIC_OR_PROTECTED_FIELD,URF_UNREAD_PUBLIC_OR_PROTECTED_FIELD"/>
+  </Match>
+  <!--
     The Job Object structures of milestone 10 (JobObjectStructures, ADR-0002) are JNA Structures over
     JOBOBJECT_BASIC_LIMIT_INFORMATION, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
     JOBOBJECT_CPU_RATE_CONTROL_INFORMATION and JOBOBJECT_BASIC_ACCOUNTING_INFORMATION. JNA writes and
