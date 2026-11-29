@@ -11,6 +11,7 @@ import java.security.DigestInputStream;
 import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -180,6 +181,26 @@ public final class PackageImage {
         return String.join(".", parts);
     }
 
+    /** The value of one key of the bundle's Info.plist, as PlistBuddy prints it. */
+    private static String plistValue(Path bundle, String key) throws IOException {
+        Process process = new ProcessBuilder(
+                        "/usr/libexec/PlistBuddy",
+                        "-c",
+                        "Print :" + key,
+                        bundle.resolve("Contents").resolve("Info.plist").toAbsolutePath().toString())
+                .redirectErrorStream(true)
+                .start();
+        String value = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8)
+                .strip();
+        try {
+            process.waitFor();
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new IOException("interrupted while reading " + key, interrupted);
+        }
+        return value;
+    }
+
     private static void plistBuddy(Path bundle, String command) throws IOException, InterruptedException {
         command(
                 bundle.getParent(),
@@ -279,18 +300,25 @@ public final class PackageImage {
                 throw new IllegalStateException("JavaFX stubs in the image: " + stubs);
             }
         }
+        // Each key is read with PlistBuddy and compared with the value it must have, so a key with
+        // the wrong value, or two keys swapped, is caught; at a 1.x.y release the product's version
+        // and the bundle's build version are equal, and a check on the text alone could not tell.
         String plist = Files.readString(contents.resolve("Info.plist"));
-        for (String required : List.of(
-                "<string>" + BUNDLE_IDENTIFIER + "</string>",
-                "<key>NSHighResolutionCapable</key>",
-                "<key>LSMinimumSystemVersion</key>",
-                "<string>" + MINIMUM_MACOS + "</string>",
-                "<key>CFBundleShortVersionString</key>",
-                "<string>" + version + "</string>",
-                "<string>" + bundleVersion + "</string>")) {
-            if (!plist.contains(required)) {
-                throw new IllegalStateException("Info.plist lacks " + required);
+        Map<String, String> expected = new LinkedHashMap<>();
+        expected.put("CFBundleIdentifier", BUNDLE_IDENTIFIER);
+        expected.put("CFBundleName", "PRISM");
+        expected.put("CFBundleShortVersionString", version);
+        expected.put("CFBundleVersion", bundleVersion);
+        expected.put("LSMinimumSystemVersion", MINIMUM_MACOS);
+        for (Map.Entry<String, String> entry : expected.entrySet()) {
+            String read = plistValue(bundle, entry.getKey());
+            if (!entry.getValue().equals(read)) {
+                throw new IllegalStateException(
+                        "Info.plist has " + entry.getKey() + "=" + read + ", not " + entry.getValue());
             }
+        }
+        if (!"true".equals(plistValue(bundle, "NSHighResolutionCapable"))) {
+            throw new IllegalStateException("Info.plist does not say the bundle is high-resolution capable");
         }
         if (plist.contains("NSMicrophoneUsageDescription")) {
             throw new IllegalStateException("Info.plist still asks for the microphone");

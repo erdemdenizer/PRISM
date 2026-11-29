@@ -91,13 +91,24 @@ check runtime-inside \
     'Contents/runtime/Contents/Home: release and lib/jvm.cfg'
 rep runtime INFO "$(grep -E '^(JAVA_VERSION|IMPLEMENTOR)=' "$bundle/Contents/runtime/Contents/Home/release" | tr '\n' ' ')"
 plist="$bundle/Contents/Info.plist"
-for key in CFBundleIdentifier CFBundleName CFBundleShortVersionString LSMinimumSystemVersion NSHighResolutionCapable; do
-    value="$(/usr/libexec/PlistBuddy -c "Print :$key" "$plist" 2>/dev/null)"
-    if [ -n "$value" ]; then rep "plist-$key" INFO "$value"; else rep "plist-$key" FAIL 'missing'; fi
-done
-check plist-identifier \
-    "$(is "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist" 2>/dev/null)" 'org.prism.srm')" \
-    'the team identifier, no personal name'
+plist_value() { /usr/libexec/PlistBuddy -c "Print :$1" "$plist" 2>/dev/null; }
+# Each key with the value it must have (ADR-0020). The product's version comes from the archive's
+# name, so the bundle cannot simply agree with itself.
+version="$(basename "$archive" | sed -E 's/^PRISM-(.+)-macos-.+\.zip$/\1/')"
+bundle_version="$(printf '%s' "$version" | sed -E 's/^0\./1./')"
+check plist-CFBundleIdentifier "$(is "$(plist_value CFBundleIdentifier)" 'org.prism.srm')" \
+    "$(plist_value CFBundleIdentifier): the team identifier, no personal name"
+check plist-CFBundleName "$(is "$(plist_value CFBundleName)" 'PRISM')" "$(plist_value CFBundleName)"
+check plist-CFBundleShortVersionString "$(is "$(plist_value CFBundleShortVersionString)" "$version")" \
+    "$(plist_value CFBundleShortVersionString): the release the user reads, from $(basename "$archive")"
+check plist-CFBundleVersion "$(is "$(plist_value CFBundleVersion)" "$bundle_version")" \
+    "$(plist_value CFBundleVersion): the build version, never starting at zero"
+check plist-LSMinimumSystemVersion "$(is "$(plist_value LSMinimumSystemVersion)" '11.0')" \
+    "$(plist_value LSMinimumSystemVersion): what the binaries of this JDK declare (minos 11.0)"
+check plist-NSHighResolutionCapable "$(is "$(plist_value NSHighResolutionCapable)" 'true')" \
+    "$(plist_value NSHighResolutionCapable)"
+check plist-no-microphone "$( plist_value NSMicrophoneUsageDescription > /dev/null 2>&1 && echo false || echo true)" \
+    'PRISM carries no microphone purpose string'
 
 # ----- The signature a user's Gatekeeper will see -----
 scenario=signature

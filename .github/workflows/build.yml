@@ -90,8 +90,8 @@ jobs:
           path: target/package/*.zip
           retention-days: 30
 
-  # ADR-0018: the Linux application image, built on Linux (DEL-1). Kept as an artifact, not
-  # verified here: verify-image.sh needs a desktop session.
+  # ADR-0020: the macOS application image, built on macOS (DEL-1). Kept as an artifact, not
+  # verified here: verify-image.sh needs a logged-in desktop.
   macos-app-image:
     name: build-macos-app-image
     runs-on: macos-latest
@@ -112,7 +112,7 @@ jobs:
       - name: Upload the macOS image and its verification kit
         uses: actions/upload-artifact@v4
         with:
-          name: PRISM-macOS-arm64-image
+          name: PRISM-macOS-image
           path: |
             target/package/*.zip
             target/package/*.zip.sha256
@@ -120,6 +120,8 @@ jobs:
             target/package/verification/
           retention-days: 30
 
+  # ADR-0018: the Linux application image, built on Linux (DEL-1). Kept as an artifact, not
+  # verified here: verify-image.sh needs a desktop session.
   linux-app-image:
     name: build-linux-app-image
     runs-on: ubuntu-latest
