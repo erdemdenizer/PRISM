@@ -11,6 +11,7 @@ import prism.srm.platform.linux.LinuxDeviceLayers;
 import prism.srm.platform.linux.LinuxProcessController;
 import prism.srm.platform.linux.LinuxScopeLimiter;
 import prism.srm.platform.linux.LinuxUserFolders;
+import prism.srm.platform.macos.MacosDeviceLayers;
 import prism.srm.platform.macos.MacosProcessController;
 import prism.srm.platform.macos.MacosUserFolders;
 import prism.srm.platform.oshi.OshiHost;
@@ -53,16 +54,22 @@ public final class HostPlatform {
      */
     public static HostPlatform create() {
         HostSystem system = HostSystem.current();
-        // Where the system has no source of device layers yet (macOS), every disk and interface stays
-        // UNKNOWN, and the totals of the Overview stay unknown with them.
+        // Where the system has no source of device layers (an unsupported system), every disk and
+        // interface stays UNKNOWN, and the totals of the Overview stay unknown with them.
         LinuxDeviceLayers linuxLayers = system == HostSystem.LINUX ? new LinuxDeviceLayers() : null;
+        MacosDeviceLayers macosLayers = system == HostSystem.MACOS ? new MacosDeviceLayers() : null;
         DiskLayerSource diskLayers = switch (system) {
             case WINDOWS -> new WindowsDiskLayers();
             case LINUX -> linuxLayers;
-            case MACOS, OTHER -> Map::of;
+            case MACOS -> macosLayers;
+            case OTHER -> Map::of;
         };
         // Windows tells an interface's layer through OSHI's connector flag and is not asked.
-        NetworkLayerSource networkLayers = system == HostSystem.LINUX ? linuxLayers : Map::of;
+        NetworkLayerSource networkLayers = switch (system) {
+            case LINUX -> linuxLayers;
+            case MACOS -> macosLayers;
+            case WINDOWS, OTHER -> Map::of;
+        };
         // Only Windows needs a source of its own for virtual sizes; elsewhere it is never asked.
         ProcessVirtualSizeSource virtualSizes =
                 system == HostSystem.WINDOWS ? new WindowsProcessVirtualSizes() : Map::of;

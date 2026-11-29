@@ -273,7 +273,7 @@ final class OshiSystemMetricsSource implements SystemMetricsSource {
      * <p>On Linux OSHI fills the flag from the link state ({@code carrier}), which says nothing
      * about hardware, and on macOS OSHI does not provide it. On those systems the flag gives
      * {@link DeviceLayer#UNKNOWN}, and the layer comes from the system's {@link
-     * NetworkLayerSource} instead (Linux: sysfs; macOS: none yet).
+     * NetworkLayerSource} instead (Linux: sysfs; macOS: IOKit and the kernel's interface table).
      */
     static DeviceLayer networkLayer(HostSystem system, boolean connectorPresent) {
         if (system != HostSystem.WINDOWS) {
