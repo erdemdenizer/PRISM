@@ -238,9 +238,13 @@ function Manage($app, [int]$id) {
   [void][W]::SetForegroundWindow($app.H); Start-Sleep -Milliseconds 300
   $r = $row.Current.BoundingRectangle
   if (-not [W]::RightClick($app.Pid, [int]($r.X + 60), [int]($r.Y + $r.Height / 2))) { throw 'another program is under the pointer: no right click was made' }
-  Start-Sleep -Seconds 1
+  # The menu is looked for until it shows, for at most 6 s: on a busy clean machine one second was once too short
+  # (2026-11-30), and a menu that never shows Manage still stops the scenario.
   $item = $null
-  foreach ($q in (Dialogs $app)) { $item = Named ($uia::FromHandle($q)) 'Manage'; if ($item) { break } }
+  for ($i = 0; $i -lt 20 -and $null -eq $item; $i++) {
+    Start-Sleep -Milliseconds 300
+    foreach ($q in (Dialogs $app)) { $item = Named ($uia::FromHandle($q)) 'Manage'; if ($item) { break } }
+  }
   if ($null -eq $item) { throw 'the context menu has no Manage' }
   $m = $item.Current.BoundingRectangle
   if (-not [W]::LeftClick($app.Pid, [int]($m.X + $m.Width / 2), [int]($m.Y + $m.Height / 2))) { throw 'another program is under the pointer: no click was made' }
