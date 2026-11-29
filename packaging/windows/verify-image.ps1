@@ -1114,6 +1114,10 @@ Scenario 'keyboard' {
   Check 'routes-come-back' ($allBack -and $left.Count -eq 0) "every page: Tab returns to its sidebar entry; focus left PRISM at: $($left -join ', ')"
   Check 'every-stop-named' ($stops -gt 0 -and $unnamed.Count -eq 0) "$stops stops; without a name: $($unnamed -join ', ')"
   Check 'focus-visible' ($stops -gt 0 -and $unseen.Count -eq 0 -and $unsteady.Count -eq 0) "$stops stops; drawn the same with and without the focus: $($unseen -join ', '); not told apart from what changes without a key: $($unsteady -join ', ')"
+  # The pointer is parked in the corner of the screen first: left over from an earlier click, it can lie where the
+  # menu opens and highlight an item (and open its submenu) by hover, which is not what the keys did. Seen in a clean
+  # run on 2026-11-30: the menu opened with "Ascending" highlighted and one Escape closed only the submenu.
+  [void][W]::SetCursorPos(0, 0)
   $menu = Menu-By-Keyboard $app $demo.Pid 'apps'
   $items = if ($menu) { (AllOfType $menu $ct::MenuItem | ForEach-Object { $_.Current.Name }) -join ', ' } else { '' }
   Check 'context-menu-by-keyboard' ($null -ne $menu) "the context-menu key on the demo's row: [$items]"
