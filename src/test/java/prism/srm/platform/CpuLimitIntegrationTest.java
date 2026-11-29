@@ -879,7 +879,9 @@ class CpuLimitIntegrationTest {
     @Test
     @EnabledOnOs({OS.LINUX, OS.MAC})
     void aProcessStoppedByAnotherProgramIsNeitherHeldNorContinuedByTheLimiter() throws Exception {
-        demo = busy(Math.min(2, PROCESSORS), "60s");
+        // At least half the machine, so the 25 % limit below always throttles: LIM-8 leaves a target already under its
+        // cap alone, and then no stop is ever seen. Two workers were exactly 25 % on an 8-processor Mac (2026-11-29).
+        demo = busy(Math.min(PROCESSORS, Math.max(2, PROCESSORS / 2)), "60s");
         // A stop seen by the limiter lands in its run phase; one that lands while the limiter holds the process, or
         // before the kernel shows the stop, ends with the limiter's continue (ADR-0011, residual risks). At 10 % the
         // run
