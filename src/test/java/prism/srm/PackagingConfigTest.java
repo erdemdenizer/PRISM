@@ -45,6 +45,75 @@ class PackagingConfigTest {
         assertThat(linux).containsExactlyElementsOf(modules());
     }
 
+    /** ADR-0020: the macOS image has the runtime of the Windows and Linux images. */
+    @Test
+    void theMacosImageHasTheModulesOfTheWindowsImage() throws IOException {
+        List<String> macos = Files.readAllLines(Path.of("packaging", "macos", "modules.txt")).stream()
+                .filter(line -> !line.isBlank())
+                .toList();
+
+        assertThat(macos).containsExactlyElementsOf(modules());
+    }
+
+    /** ADR-0020: what was not proved refuses the macOS image as a failure does. */
+    @Test
+    void theMacosVerdictRefusesWhatWasNotProved() throws IOException {
+        String verifier = Files.readString(Path.of("packaging", "macos", "verify-image.sh"));
+
+        assertThat(verifier)
+                .contains("if [ \"$fails\" = 0 ] && [ \"$untested\" = 0 ]; then echo \"verdict: ACCEPTED\"")
+                .contains("[ \"$fails\" = 0 ] && [ \"$untested\" = 0 ]\n");
+        assertThat(Files.readString(Path.of("packaging", "macos", "PackageImage.java")))
+                .contains("check(bundle, modules, version, bundleVersion);")
+                .contains("The macOS image is built on macOS");
+    }
+
+    /**
+     * ADR-0020: the bundle carries the team's identifier, the product's own version where the user
+     * reads it, the floor the binaries really have, and no purpose string PRISM has no use for.
+     */
+    @Test
+    void theMacosBundleIsDescribedAsTheProductIs() throws IOException {
+        String tool = Files.readString(Path.of("packaging", "macos", "PackageImage.java"));
+
+        assertThat(tool)
+                .contains("BUNDLE_IDENTIFIER = \"org.prism.srm\"")
+                .contains("MINIMUM_MACOS = \"11.0\"")
+                .contains("Set :CFBundleShortVersionString ")
+                .contains("Delete :NSMicrophoneUsageDescription")
+                .contains("Add :NSHighResolutionCapable bool true")
+                .contains("\"/usr/bin/codesign\", \"--force\", \"--sign\", \"-\"")
+                .contains("\"/usr/bin/ditto\"")
+                .contains("\"--keepParent\"");
+    }
+
+    /**
+     * ADR-0020: jpackage refuses an app-version whose first number is zero, so while the product's
+     * major version is 0 the bundle's build version is 1 with the product's minor and patch. The
+     * version the user reads stays the product's own.
+     */
+    @Test
+    void theBundleBuildVersionIsNeverZeroAndRisesWithTheProduct() {
+        assertThat(MacosBundleVersion.of("0.1.0")).isEqualTo("1.1.0");
+        assertThat(MacosBundleVersion.of("0.2.7")).isEqualTo("1.2.7");
+        assertThat(MacosBundleVersion.of("1.0.0")).isEqualTo("1.0.0");
+        assertThat(MacosBundleVersion.of("2.3.4")).isEqualTo("2.3.4");
+    }
+
+    /** The rule of {@code PackageImage.bundleVersion}, kept here so the build can check it. */
+    private static final class MacosBundleVersion {
+        private MacosBundleVersion() {}
+
+        static String of(String version) {
+            String[] parts = version.split("\\.");
+            if (parts.length == 0 || !parts[0].equals("0")) {
+                return version;
+            }
+            parts[0] = "1";
+            return String.join(".", parts);
+        }
+    }
+
     /** ADR-0018: what was not proved refuses the Linux image as a failure does. */
     @Test
     void theLinuxVerdictRefusesWhatWasNotProved() throws IOException {

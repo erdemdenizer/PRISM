@@ -92,6 +92,34 @@ jobs:
 
   # ADR-0018: the Linux application image, built on Linux (DEL-1). Kept as an artifact, not
   # verified here: verify-image.sh needs a desktop session.
+  macos-app-image:
+    name: build-macos-app-image
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+      # The tests are compiled because PackageImage packs ImageProbe for verify-image.sh.
+      - name: Build the macOS application image and its zip
+        shell: bash
+        run: ./mvnw -B -Ppackage-image-macos -DskipTests package
+      # The image is not verified here: verify-image.sh starts the window and needs a logged-in
+      # desktop, which a hosted runner has not. A person runs it on a Mac (ADR-0020).
+      - name: Upload the macOS image and its verification kit
+        uses: actions/upload-artifact@v4
+        with:
+          name: PRISM-macOS-arm64-image
+          path: |
+            target/package/*.zip
+            target/package/*.zip.sha256
+            target/package/BUILT_WITH.txt
+            target/package/verification/
+          retention-days: 30
+
   linux-app-image:
     name: build-linux-app-image
     runs-on: ubuntu-latest
