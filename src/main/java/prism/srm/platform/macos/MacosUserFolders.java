@@ -12,7 +12,8 @@ import prism.srm.platform.UserFolders;
  *
  * <p>The guide lists the folder among the subdirectories of a Library directory without saying
  * in which domains it exists; that the user's Library has one is the convention applications
- * follow, not a quotation. Not run on macOS yet.
+ * follow, not a quotation. Verified on macOS 26.6.2 on 2026-11-29: PRISM wrote its log there
+ * (docs/evidence/macos-validation-2026-11-29.md).
  */
 public final class MacosUserFolders implements UserFolders {
 
@@ -38,7 +39,10 @@ public final class MacosUserFolders implements UserFolders {
         return home.resolve("Library").resolve("Application Support").resolve("PrismSystemResourceManager");
     }
 
-    /** The same folder of {@code Application Support}: the settings file "supports the app" (ADR-0014). Not run on macOS yet. */
+    /**
+     * The same folder of {@code Application Support}: the settings file "supports the app"
+     * (ADR-0014). Verified on macOS 26.6.2 on 2026-11-29: {@code prism.settings} was written there.
+     */
     @Override
     public Path settings() {
         return state();

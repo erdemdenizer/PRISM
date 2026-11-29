@@ -243,8 +243,12 @@ loading and unavailable states.
 
 **Manual verification.** Run the app; compare with Task Manager; resize to the minimum;
 navigate by keyboard; confirm the JVM exits and `jcmd <pid> Thread.print` shows only
-named, expected threads while running. The Linux and macOS folder rules are unverified
-on real systems.
+named, expected threads while running. The Linux folder rules are unverified on a real
+system. The macOS ones were verified on 2026-11-29 on an Apple Silicon Mac
+([evidence](evidence/macos-validation-2026-11-29.md)): the logs were in
+`~/Library/Logs/PrismSystemResourceManager` and the settings, lock and journal in
+`~/Library/Application Support/PrismSystemResourceManager`, and the thread dump showed
+only the named threads this table expects.
 
 **Decided while building.**
 - Navigation is a sidebar at the left, not a tab strip; the specification names the

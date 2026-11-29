@@ -21,8 +21,10 @@ import prism.srm.platform.SuspendResult;
 import prism.srm.platform.Suspension;
 
 /**
- * Process control on macOS (ADR-0010). Not run on macOS yet: everything here follows Apple's man
- * pages and the xnu source named below, and is tested against a fake of them.
+ * Process control on macOS (ADR-0010). Everything here follows Apple's man pages and the xnu
+ * source named below, and is tested against a fake of them. Run on real macOS by the integration
+ * tests of this package, in CI since milestone 8 and on an Apple Silicon desktop on 2026-11-29
+ * (docs/evidence/macos-validation-2026-11-29.md).
  *
  * <p><b>Check, then act.</b> Every action reads the process's entry with sysctl ({@link
  * KinfoProc}), checks that its PID and start time are those of the identity and that it has not
