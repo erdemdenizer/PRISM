@@ -638,6 +638,21 @@ driver sends Alt+F4); that is the controlled shutdown (LIFE-1), which SIGTERM do
 `ACCEPTED` only with nothing `FAIL` or `NOT TESTED`. The first run is recorded in
 [evidence/linux-image-2026-11-26.md](evidence/linux-image-2026-11-26.md).
 
+## The macOS application image
+
+```
+./mvnw -Ppackage-image-macos -DskipTests package
+target/package/verification/verify-image.sh target/package/PRISM-<version>-macos-<arch>.zip <results folder>
+```
+
+Run the second line as an ordinary user logged in at the Mac's own desktop, with no Java needed on the path; the probe
+jar, `window-id.swift` and the master `prism.icns` lie beside the script. The script unpacks the archive with `ditto`,
+redirects the home folder for each start and stops only processes of the image it unpacks. ADR-0020 binds it: the
+verdict is `ACCEPTED` only with nothing `FAIL` or `NOT TESTED`, and `icon-is-prisms` compares the bundle's icon with
+the master byte for byte. A change of JDK refuses the package until the script has passed with it and
+`packaging/macos/verified-jdk.txt` names it. The first run is recorded in
+[evidence/macos-image-2026-11-29.md](evidence/macos-image-2026-11-29.md).
+
 ## The Windows application image (milestone 13)
 
 ```
