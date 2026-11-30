@@ -1,0 +1,311 @@
+# macOS validation of the 1.0.0 release, 2026-11-30
+
+The final code and the macOS release archive, proved on a borrowed Apple silicon Mac. Round 1
+(2026-11-29) validated the application; this round validates what is actually shipped. Round 1's
+report is `macos-validation-2026-11-29.md`; nothing in it is restated here except where this round
+changes it.
+
+Everything below was run on that Mac. A claim with no command behind it is marked as such.
+
+## 1. The machine
+
+| | |
+|---|---|
+| macOS | 26.6.2 (build 25G83) |
+| Hardware | Apple M2, 8 logical processors, 8 physical cores, 1 package, 16.00 GiB |
+| JDK | Eclipse Temurin 25.0.5 |
+| JavaFX | 25.0.4+2 |
+| Maven | the wrapper, offline after the first prime |
+| Power | battery, not mains |
+
+The Mac had no charger available, so this round was measured on battery while round 1 was on
+mains. That was checked rather than assumed: `pmset -g` reported `lowpowermode 0`, `pmset -g therm`
+recorded no thermal warning, no performance warning and no CPU power status, and the battery was
+at 100 %. Both readings were taken again after every timing-sensitive test and never changed, so
+nothing throttled during them.
+
+## 2. The full gate, with nothing excluded
+
+`./mvnw -B clean verify` on `final` (e1e6c4a):
+
+**2629 tests, 0 failures, 0 errors, 66 skipped, 05:03 min, BUILD SUCCESS**, with the enforcer,
+lint-as-error compile, Spotless check, JaCoCo report and SpotBugs check all run. Every skip reads
+"Disabled on operating system: Mac OS X".
+
+Round 1 could not reach this: its gate stopped at a test failure before Spotless, JaCoCo and
+SpotBugs ever ran. The two suites that failed then were run again on their own and both now pass:
+
+- `KeyboardRoutesSceneTest`: 8 tests, 0 failures (round 1: 3 failures, Enter against Space on
+  macOS).
+- `CpuLimitIntegrationTest`: 8 tests, 0 failures, 72.58 s (round 1: 1 failure on every run). The
+  sizing fix shows in the measurement line, `processors=8 workers=4 unlimited=50.34% limit=25%`:
+  the workload now takes half the machine, so the limiter has room to work. The four measured
+  windows were 26.16, 25.47, 26.10 and 25.43 % against a 25 % cap, and 240 of 240 status samples
+  reported throttling.
+
+No test, lint rule, SpotBugs check or enforcer rule was weakened, skipped or excluded to get this.
+
+## 3. The release archive
+
+`./mvnw -Ppackage-image-macos -DskipTests package`, BUILD SUCCESS.
+
+| | |
+|---|---|
+| Name | `PRISM-1.0.0-macos-arm64.zip` |
+| Size | 50,403,651 bytes (48 MiB) |
+| SHA-256 | `0871e3ffdb42a305e8df74dfdb159719424c71a5be682b8a84e582609cc3c957` |
+| Bundle | 171 entries, `org.prism.srm`, ad-hoc signed |
+| Version | 1.0.0 in both `CFBundleShortVersionString` and `CFBundleVersion`, so round 1's build-version mapping is no longer needed |
+
+`packaging/macos/verify-image.sh`: **53 PASS, 0 FAIL, 0 NOT TESTED, verdict ACCEPTED** (round 1:
+49 checks, one of them NOT TESTED). The check `icon-is-prisms` runs on a Mac for the first time
+and passes: `CFBundleIconFile=PRISM.icns`, byte for byte the master `packaging/icons/prism.icns`.
+
+### 3.1 A release blocker found and fixed: AppleDouble entries in the archive
+
+The first archive could not be opened at all. Double-clicking `PRISM.app` from a quarantined copy
+unpacked by Finder gave **"PRISM hasar görmüş olduğu için açılamıyor. Onu Çöp Sepeti'ne
+taşımalısınız."** -- "PRISM is damaged and can't be opened. You should move it to the Trash." --
+with no Open Anyway, rather than the unverified-developer dialog ADR-0020 predicted.
+
+`codesign --verify --deep --strict` on that copy failed with "a sealed resource is missing or
+invalid", naming added files such as `Contents/runtime/.../legal/java.management/._LICENSE`.
+
+Cause: `PackageImage` built the archive with `ditto -c -k --keepParent` and no flags to drop
+extended attributes, so the zip carried **172 AppleDouble `._*` entries**. An unarchiver that does
+not understand them -- Finder's, and `unzip` -- writes them out as real files inside `PRISM.app`.
+They are not in the signature's seal, so the signature fails and macOS refuses the application.
+
+Reproduced both ways from the shell: `unzip` left 170 stray `._*` files and the signature failed;
+`ditto -x -k` left none and it passed. **That is exactly why `verify-image.sh` passed 50 of 50 --
+it unpacked with `ditto -x -k`, the one method that hides the defect.**
+
+Fixed on branch `mac2/archive-xattrs` (commit b701d80) by giving `ditto` `--norsrc --noextattr`.
+`verify-image.sh` gained a `download` scenario that unpacks with `unzip`, the way Finder does, and
+fails if any AppleDouble entry lands in the bundle or if the signature does not survive that
+unpacking; `PackagingConfigTest` pins both flags and the new checks, so they cannot be dropped
+again without a red build.
+
+After the fix, on Finder's own extraction of the rebuilt archive: 0 AppleDouble entries,
+`codesign --verify --deep --strict` reports "valid on disk" and "satisfies its Designated
+Requirement", and macOS now shows its ordinary Gatekeeper dialog instead of the damaged one.
+`spctl` still rejects it, which is correct for an application that is not notarized.
+
+Round 1 reported the same AppleDouble flaw in `pack-results.sh` and called it cosmetic. It was
+fixed there; the identical flaw in `PackageImage`, where it is not cosmetic at all, was never
+looked at.
+
+## 4. Opening the downloaded application
+
+### 4.1 What the person did, and what macOS said
+
+A copy with the quarantine attribute a Safari download gets
+(`com.apple.quarantine: 0083;…;Safari;`), unpacked in Finder, double-clicked. Recorded verbatim:
+
+1. Gatekeeper: **"apple prism öğesinin macinize zarar verebilecek veya gizliliğinizi ihlal
+   edebilecek bir kötü amaçlı yazılım içermediğini doğrulayamadı"**, buttons **"Bitti"** and
+   **"Çöp Sepeti'ne Taşı"**. This is the expected dialog for an application that is not notarized,
+   and it replaces the "damaged" message of 3.1.
+2. System Settings > Privacy & Security then offered **"Yine de Aç"** ("Open Anyway").
+3. Pressing it put a PRISM icon in the Dock. The icon bounced, and nothing else happened: no
+   window, no error, no crash report. Moving `PRISM.app` to the Desktop in Finder and using
+   Control-click > Open behaved the same way.
+
+**The icon is PRISM's own.** Asked to look closely, the person answered that it is an indigo
+square with a white triangle, which is `packaging/icons/prism.icns`. The icon is correct in the
+Dock.
+
+### 4.2 Why it did not open, and why that is not PRISM
+
+No `prism-2026-11-30*.log` was written by any of those attempts, so none of PRISM's own code ran.
+A wedged process has one thread, 32-80 KB RSS, 0.01 s of CPU, only `dyld` and its own Mach-O
+mapped, and `sample` shows the whole stack as `_dyld_start + 0`. The sharpest measurement: with
+`DYLD_PRINT_LIBRARIES=1` a wedged bundle writes **0 bytes** to stderr while a byte-identical copy
+writes 262,350. dyld never reaches its first instruction, so the block is in the kernel, before
+any code of ours or of the JDK.
+
+A minimal probe settles what is responsible. Eight lines of C that write a marker file, in a
+hand-made `Tiny.app` with its own `Info.plist`, ad-hoc signed (`codesign -f -s -`, and
+`--verify --deep --strict` clean), quarantined with
+`xattr -wr com.apple.quarantine "0083;…;Safari;"`, launched through LaunchServices with `open`:
+**it wedged in exactly the same way** and never wrote its marker. The same binary without the
+quarantine attribute ran and printed its line.
+
+So on this Mac, as it stands, any quarantined ad-hoc-signed application wedges at exec. PRISM is
+not special, and nothing in PRISM's packaging causes it.
+
+Each row below was launched the same way
+(`env -i HOME=… PATH=/usr/bin:/bin:/usr/sbin:/sbin <bundle>/Contents/MacOS/PRISM`), and each has a
+control that worked in the same minute:
+
+| bundle | quarantine at first launch | threads | dylibs | result |
+|---|---|---|---|---|
+| fresh `unzip` of the release archive | present | 1 | 0 | wedged |
+| fresh `unzip`, attribute removed **before** first launch | absent | 38 | 11 | started; PRISM's own code ran |
+| the first one again, attribute removed **after** it wedged | absent | 1 | 0 | still wedged: permanent |
+| the person's copy, translocated | present | 1 | 0 | wedged |
+| the person's copy at its real path | present | 1 | 0 | wedged |
+| the person's copy on the Desktop, attribute removed | absent | 1 | 0 | still wedged (already poisoned) |
+| a `ditto` copy of that same Desktop bundle | absent | 38 | 11 | started |
+| a known-good copy placed in `~/Desktop` | absent | 39 | 11 | started |
+| the build output, never zipped | absent | 54 | 11 | started, window, log written |
+| `Tiny.app`, 8 lines of C, through `open` | present | 1 | 0 | wedged; marker never written |
+| the same tiny binary, no bundle | absent | - | - | ran and printed |
+
+Ruled out by those controls: App Translocation (it wedges at the real path, with no translocation
+mount present); Finder's unarchiver (the same bytes run once the attribute is cleared before the
+first launch); the bundle's contents, permissions, BSD flags and signature (171 entries on both
+sides, identical sizes, `ls -lOde` identical, both `codesign` valid); the path; processes left
+pinned to the same executable (killing all of them changed nothing); PRISM's size and its nested
+JDK runtime (the 8-line probe has neither); and the AppleDouble defect of 3.1.
+
+It is stuck, not slow: a fresh quarantined extraction was sampled every 30 s and did not move for
+the 6 minutes measured, and the first copy the person opened sat the same way for over 22 minutes.
+
+A copy launched once while quarantined stays wedged **permanently**. Approving it in System
+Settings afterwards does not help, and neither does removing the attribute: that was tried on the
+person's own copy, where the removal succeeded and the application still would not start, launched
+both by `open` and by direct exec.
+
+### 4.3 What is settled and what is not
+
+Settled: the archive is sound, the bundle is sound, and the one route that works on this Mac is to
+clear the attribute **before the first open**, `xattr -dr com.apple.quarantine PRISM.app`. That
+was used for every check in section 5.
+
+Not settled: whether this Mac is in a transient state or whether macOS 26.6.2 always behaves this
+way. Against "always": at about 13:58 Gatekeeper evaluated the damaged archive correctly and said
+so, which means the assessment path was working then; the wedging began with the first launch
+after that, and `/usr/libexec/taskgated` had been up only since about that time. Deciding it needs
+a restart of that Mac, which would have ended the session before this evidence was written, or a
+second Mac. **Until that retest, the Gatekeeper first-open flow of ADR-0020 is unverified**, and
+`packaging/macos/README.txt` has been corrected to say what is certain rather than what was
+assumed.
+
+## 5. The desktop checks
+
+Run on a fresh `unzip` of the release archive at `~/prism-mac/r4/PRISM/PRISM.app`, with the
+quarantine attribute cleared before the first launch for the reason in 4.3. Every effect claimed
+by the interface was checked from outside with `ps`, the suspension journal and the log file.
+
+| # | Check | Result |
+|---|---|---|
+| 1 | Sort, filter, selection | PASS |
+| 2 | Suspend and Resume | PASS |
+| 3 | Change priority | PASS, and raising correctly refused |
+| 4 | Emulated CPU limit | PASS, measured |
+| 5 | Crash recovery | PASS, matches ADR-0011 |
+| 6 | End task and Force kill | PASS |
+| 7 | Refusal on another user's process | NOT TESTED, see 6.1 |
+| 8 | Keyboard and focus rings | PASS |
+| 9 | Full screen and Cmd+Q | PASS; edge-drag resize NOT TESTED |
+
+**1.** Filtering for `prism-demo` gave "1 of 459 processes". The CPU header sorted ascending, then
+descending on a second click, putting the workload at the top at 24.9 % with PRISM itself at
+0.8 %. Selecting a row filled the detail panel and enabled exactly the right buttons: Suspend,
+Priority, End task and Force kill live, Resume dead because the process was not suspended.
+
+**2.** Suspend moved the row to "Suspended by PRISM" at 0.0 % and said "The system stopped the
+whole process"; `ps` reported `STAT=TN`, stopped by a signal. Resume put it back to "Waiting" at
+25.0 %, and `ps` agreed.
+
+**3.** Low: PRISM reported "set to Low. The system confirmed it", its Priority column went from 26
+to 12, and `ps -o nice` went from 0 to 19. High was refused, which is CAP-4 working:
+"Access denied: … Raising a priority, or changing another user's process, needs privileges PRISM
+does not have." The priority stayed where it was and nothing crashed. Returning to Normal is
+refused for the same reason, because that is a raise too; this is ordinary Unix behaviour and the
+Settings page says so in advance.
+
+**4.** The dialog is honest before it acts: "Emulated: PRISM stops and continues the process in
+short cycles, so the limit is approximate. It cannot hold a process below 5 % of what it would
+use." A 25 % limit on a workload that asks for 25 % measured 25.0 % of the machine, which proves
+nothing, so the limit was lowered to 10 % while the workload still wanted 25 %. Measured from
+outside over 20 s: **84.0 % of one core = 10.5 % of the 8-core machine**. Sampling the process
+state showed the duty cycle plainly: `RN RN RN RN RN TN TN TN`. The limiter bites, and it lands
+0.5 points over the limit, which is what "approximate" should look like.
+
+**5.** With the 10 % limit running, PRISM was killed with SIGKILL. Its journal held the claim,
+`pid=… reasons=CPU_LIMITER … cause=CPU limit 10 %`. The workload was then left stopped on purpose,
+to stand for a crash during the limiter's stop phase, and PRISM was started again. It resumed
+nothing by itself. It logged "1 process(es) may have been left suspended by an earlier session of
+PRISM. The Processes page lists them; PRISM resumes none of them by itself", put "1 possibly left
+suspended" with a Review button beside the filter, and counted it on the Overview as "Left
+suspended 1". The review dialog says "It is stopped. That does not prove the stop is PRISM's:
+another program may have stopped it", and the Resume confirmation warns again before acting. After
+Resume the log recorded "[continued with SIGCONT after the identity was checked]", `ps` showed the
+process running, and the orphan journal was closed. This is ADR-0011 exactly: "a journal entry is
+a claim. PRISM resumes nothing by itself."
+
+**6.** Two workloads were started so each verb got its own target. End task warns "The process
+decides whether to end. It may save its work first, or ignore the request" and logged
+"[SIGTERM sent after the identity was checked]". Force kill warns "The process is terminated at
+once. Work it has not saved is lost", its button is the only red one on the page and Cancel is the
+default, and it logged "[SIGKILL sent after the identity was checked]". PRISM reported "Force
+termination requested … The table shows when it has ended" rather than claiming a success it had
+not yet observed. Both PIDs were gone from the kernel.
+
+**8.** Tab moves through the Settings page in a sensible order and every stop draws a clear indigo
+focus ring; the Units control was zoomed into to be sure it is a real focus ring and not a
+selection highlight. The Settings page's capability table matches every measurement above: End
+task "Native soft", Force kill "Native hard", Suspend and Resume "Native hard", Change priority
+"Native soft -- The nice value; without privileges a priority can be lowered, not raised", CPU
+limit "Emulated -- A duty cycle PRISM runs; approximate, and only while PRISM runs", Memory limit
+"Unavailable -- Not available on this system: memory signals are not validated", OOM Guard
+readings "Not validated". The OOM Guard page agrees and keeps its three automatic-intervention
+boxes disabled.
+
+**9.** Full screen rescales the whole layout correctly on Settings, Limits and OOM Guard alike,
+with nothing clipped. Cmd+Q quit cleanly: "Shutdown started" and "Shutdown complete: monitoring
+and its executors are stopped" 24 ms apart, the journal folder emptied, and the settings file
+written.
+
+## 6. Findings for the team
+
+### 6.1 On macOS the process list holds only the current user's processes
+
+The Overview counts 1,211 processes; the Processes page lists 459. The kernel on that Mac had
+1,194, of which 462 belonged to the current user (a second person was logged in, and root owned
+192). Filtering the list for "root" gives "0 of 459 processes. No process matches the filter."
+
+PRISM does not filter by user: `OshiHost` passes `os::getProcesses` straight through and there is
+no user comparison anywhere in `prism.srm`. The cross-platform metrics library drops the processes
+whose details an unprivileged process cannot read on macOS, so they never reach PRISM at all.
+
+PRODUCT_SPEC defines an observed process as "any process visible in monitoring", and CAP-4 says
+processes of other users "are generally out of reach without elevation. Operations on them are
+expected to return `ACCESS_DENIED`, which is a normal outcome and is shown as such." On macOS they
+are not merely out of reach: they are invisible, so there is nothing to operate on and nothing to
+refuse. The team should decide between giving CAP-4 a macOS exception and building the list from a
+source that sees every process.
+
+This is why check 7 is NOT TESTED. The ACCESS_DENIED path itself is verified by check 3.
+
+### 6.2 The menu bar is the JavaFX default
+
+PRISM's menu bar has only Apple and PRISM, and the PRISM menu holds Hide PRISM, Hide Others, Show
+All and Quit PRISM. There is no View or Window menu, so there is no Enter/Exit Full Screen
+command, and Ctrl+Cmd+F, the standard macOS shortcut, does nothing; Escape does not leave full
+screen either. The only way out of full screen is to push the pointer to the top of the screen and
+click the green button. There is also no "About PRISM". Polish, not a blocker.
+
+### 6.3 A JavaFX internal failure seen once in round 1
+
+`prism-2026-11-29.0.log` holds one uncaught `NullPointerException` from
+`javafx.stage.PopupWindow.lambda$bindOwnerFocusedProperty$0`, reached through
+`Window.setFocused` from the Glass window event handler: a popup's owner-focused binding fired
+with a null value. PRISM's uncaught-exception handler caught it and the application carried on. It
+was not reproduced in this round. Recorded so it is not lost; it is inside JavaFX, not in
+`prism.srm`.
+
+## 7. What this round does not cover
+
+- **The Gatekeeper first-open flow of ADR-0020 is unverified.** Section 4.3 says why: this Mac
+  wedges every quarantined ad-hoc-signed application, an 8-line probe included, so the flow could
+  not be exercised. It must be retested after a restart of that Mac, or on another Mac, before
+  1.0.0 is called done on macOS.
+- Dragging a window edge to resize was not tested; the screen-control tool in use refuses to click
+  a window border. Full screen exercises the same layout code harder.
+- Refusal on a process belonging to another user: not possible on macOS, see 6.1.
+- Nothing was tested on Windows or Linux in this round, and nothing here says anything about them.
+- Everything here was measured on battery. Nothing throttled during the measurements, as section 1
+  records, but round 1's figures were taken on mains and the two are not directly comparable.
