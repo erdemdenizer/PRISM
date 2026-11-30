@@ -74,7 +74,9 @@ if [ -f "$archive.sha256" ]; then
 else
     rep sha256 'NOT TESTED' "no $archive.sha256 beside the archive"
 fi
-# ditto restores the bundle's links, execute bits and extended attributes; unzip would lose them.
+# ditto restores the bundle's links and execute bits; it is also the one unarchiver that consumes
+# AppleDouble entries instead of writing them out, so the checks that follow run on a clean bundle.
+# The scenario below unpacks the same archive the way a person's double-click does.
 /usr/bin/ditto -x -k "$archive" "$work"
 bundle="$work/PRISM/PRISM.app"
 check unpacked "$( [ -d "$bundle" ] && echo true || echo false)" "$bundle"
@@ -122,6 +124,35 @@ if [ -n "$icon_name" ] && [ -f "$icon_path" ] && [ -f "$icon_master" ]; then
         "CFBundleIconFile=$icon_name, compared with the master prism.icns"
 else
     check icon-is-prisms false "CFBundleIconFile=${icon_name:-none}; the bundled file or the master prism.icns is missing"
+fi
+
+# ----- What a person's double-click really unpacks -----
+# Finder's unarchiver does not understand AppleDouble "._name" entries: it writes them out as real
+# files. Inside a signed bundle those are resources the seal does not know, so codesign fails and
+# macOS refuses the application as damaged. ditto above hides that, because it is the one
+# unarchiver that consumes them, so this scenario unpacks with unzip, which behaves as Finder does.
+scenario=download
+if command -v unzip > /dev/null 2>&1; then
+    plain="$work/as-downloaded"
+    mkdir -p "$plain"
+    (cd "$plain" && unzip -q "$archive")
+    plain_bundle="$plain/PRISM/PRISM.app"
+    if [ -d "$plain_bundle" ]; then
+        strays="$(find "$plain_bundle" -name '._*' | wc -l | tr -d ' ')"
+        check no-appledouble-in-the-bundle "$(is "$strays" 0)" \
+            "$strays AppleDouble file(s) written into the bundle by an unarchiver that is not ditto"
+        codesign --verify --deep --strict "$plain_bundle" 2> "$results/codesign-as-downloaded.txt"
+        check signature-survives-a-double-click "$(is "$?" 0)" \
+            "$(head -2 "$results/codesign-as-downloaded.txt" | tr '\n' ' ')"
+        beside="$(ls "$plain" | tr '\n' ' ')"
+        check nothing-beside-the-folder "$(is "$beside" 'PRISM ')" \
+            "what the person sees after unpacking: $beside"
+    else
+        check unpacked-as-downloaded false "no PRISM/PRISM.app after unzip"
+    fi
+    rm -rf "$plain"
+else
+    rep signature-survives-a-double-click 'NOT TESTED' 'unzip is not on this machine'
 fi
 
 # ----- The signature a user's Gatekeeper will see -----
