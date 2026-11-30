@@ -254,6 +254,17 @@ limit "Emulated -- A duty cycle PRISM runs; approximate, and only while PRISM ru
 readings "Not validated". The OOM Guard page agrees and keeps its three automatic-intervention
 boxes disabled.
 
+**Extra: the signal path releases what it holds (LIFE-5).** `verify-image.sh` sends SIGTERM but
+only asserts that the process ends within 20 s and leaves nothing behind; it does not check that
+the exit hook does its work. That was checked by hand. With a 10 % limit running, the workload was
+cycling (`TN TN TN TN TN RN TN RN TN RN`). One SIGTERM to PRISM, and the workload ran solidly for
+the next 15 seconds (`RN` fifteen times), the journal closed with `end 0`, and the log carries the
+hook's own line, "[srm-exit-hook] prism-demo (PID …) was resumed: PRISM no longer holds it." A
+signal exit writes no "Shutdown started" or "Shutdown complete"; those belong to the controlled
+path (Cmd+Q, window close), and the hook says nothing when it has nothing to release, which is
+what ADR-0011 describes. Both behaviours were seen in the same session, so the difference is the
+design and not a gap. Worth adding to the verifier, since nothing automated covers it.
+
 **9.** Full screen rescales the whole layout correctly on Settings, Limits and OOM Guard alike,
 with nothing clipped. Cmd+Q quit cleanly: "Shutdown started" and "Shutdown complete: monitoring
 and its executors are stopped" 24 ms apart, the journal folder emptied, and the settings file
