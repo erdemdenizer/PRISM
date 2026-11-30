@@ -1,0 +1,5 @@
+﻿environment: clean
+verdict: IMAGE ACCEPTED
+checks: PASS=180 INFO=21
+mandatory not PASS: 
+unproved: 
