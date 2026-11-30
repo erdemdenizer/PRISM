@@ -5,14 +5,29 @@ files next to it. Ordinary monitoring needs no administrator rights.
 
 Opening it the first time
 -------------------------
-This build is not signed with an Apple Developer ID and is not notarized, so macOS refuses to open
-it on a double-click and offers only Move to Trash or Done. Two documented ways to open it anyway:
+This build is not signed with an Apple Developer ID and is not notarized, so macOS does not open
+it on a double-click. Clear the quarantine attribute before you open it the first time:
 
-  * In Finder, hold Control and click PRISM.app, choose Open, then Open again in the dialog; or
+    xattr -dr com.apple.quarantine PRISM.app
+
+That is the route that always works, and it is the one this build was validated with. Do it before
+the first open, not after: on macOS 26.6.2 a copy that has once been launched while the attribute
+was still set can stay unopenable afterwards, and removing the attribute then does not help. If
+that has already happened, unpack a fresh copy from the archive and clear the attribute on that
+one. Do not turn Gatekeeper off.
+
+Apple's own two routes may also work, depending on the Mac:
+
+  * in Finder, hold Control and click PRISM.app, choose Open, then Open again in the dialog; or
   * open it once, then go to System Settings > Privacy & Security, scroll to Security and press
     Open Anyway beside the message about PRISM.
 
-You only have to do this once. Do not turn Gatekeeper off.
+Both were tried on macOS 26.6.2 on 2026-11-30 and neither opened the application there: Gatekeeper
+showed its ordinary "cannot verify" dialog, Open Anyway was offered and pressed, and the result
+was a PRISM icon in the Dock with no window and no error. That Mac behaved the same way with an
+eight-line test application that was ad-hoc signed and quarantined, so it is not something about
+PRISM; whether it is that machine or that version of macOS is not established. The evidence is in
+docs/evidence/macos-final-2026-11-30.md.
 
 The demo workload
 -----------------
