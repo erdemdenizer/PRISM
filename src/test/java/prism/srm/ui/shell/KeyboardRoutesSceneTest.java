@@ -73,6 +73,15 @@ class KeyboardRoutesSceneTest {
     private static final String PAGE_AREA = "Page";
     private static int opened;
 
+    /**
+     * The key that presses a focused button. Windows and Linux press it with Space and Enter; macOS
+     * with Space only, Enter being for the default button there (seen on a Mac, 2026-11-29).
+     */
+    private static final boolean MAC =
+            System.getProperty("os.name").toLowerCase(Locale.ROOT).startsWith("mac");
+
+    private static final KeyCode PRESS_BUTTON = MAC ? KeyCode.SPACE : KeyCode.ENTER;
+
     private static Map<Destination, List<String>> routes() {
         Map<Destination, List<String>> routes = new EnumMap<>(Destination.class);
         // Round G (UI-1, K4, OP-03): every part of the Overview that leads to a page is a button on the
@@ -232,7 +241,7 @@ class KeyboardRoutesSceneTest {
                 open(shell, destination);
                 Node opener = button(shell, destination == Destination.PROCESSES ? "Details" : "Details and actions");
                 opener.requestFocus();
-                press(opener, KeyCode.ENTER, false);
+                press(opener, PRESS_BUTTON, false);
                 shell.applyCss();
                 shell.layout();
                 List<Stop> forward = route(shell.getScene(), false);
@@ -299,7 +308,7 @@ class KeyboardRoutesSceneTest {
             Node sheet = shell.getCenter().lookup(".process-sheet");
             Node details = button(shell, "Details");
             details.requestFocus();
-            press(details, KeyCode.ENTER, false);
+            press(details, PRESS_BUTTON, false);
             facts.add(sheet.isVisible());
             shortcut(shell.getScene().getFocusOwner(), KeyCode.DIGIT4);
             facts.add(sidebar(shell).selected());
@@ -385,7 +394,10 @@ class KeyboardRoutesSceneTest {
         Event.fireEvent(target, new KeyEvent(KeyEvent.KEY_RELEASED, "", "", code, false, true, false, true));
     }
 
-    /** Space and Enter press a focused button; Space turns a check box; Escape clears a filter. */
+    /**
+     * Space and Enter press a focused button (Space only on macOS, the platform's own rule); Space turns a
+     * check box; Escape clears a filter.
+     */
     @Test
     void spaceEnterAndEscapeDoWhatTheyDoInWindows() {
         List<String> seen = SnapshotHarness.inspect(Theme.LIGHT, 1100, 700, KeyboardRoutesSceneTest::counting, root -> {
@@ -430,7 +442,7 @@ class KeyboardRoutesSceneTest {
         assertThat(seen)
                 .containsExactly(
                         "space opens: 1",
-                        "enter opens: 2",
+                        MAC ? "enter opens: 1" : "enter opens: 2",
                         "escape leaves []",
                         "space turns the check box: true",
                         "down then space shows PROCESSES",

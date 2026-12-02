@@ -4,7 +4,7 @@
 
   <groupId>prism</groupId>
   <artifactId>prism</artifactId>
-  <version>0.1.0</version>
+  <version>1.0.0</version>
   <packaging>jar</packaging>
 
   <name>PRISM</name>
@@ -460,6 +460,62 @@
                   <workingDirectory>${project.basedir}</workingDirectory>
                   <arguments>
                     <argument>packaging/linux/PackageImage.java</argument>
+                    <argument>${project.version}</argument>
+                  </arguments>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+    <profile>
+      <!--
+        The macOS application image and its zip, in target/package (ADR-0020). Not part of verify;
+        on macOS only: ./mvnw -Ppackage-image-macos -DskipTests package
+        An image counts only after packaging/macos/verify-image.sh has passed on it.
+      -->
+      <id>package-image-macos</id>
+      <properties>
+        <prism.package.unverifiedJdk>false</prism.package.unverifiedJdk>
+      </properties>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-dependency-plugin</artifactId>
+            <version>${maven-dependency-plugin.version}</version>
+            <executions>
+              <execution>
+                <id>image-dependencies</id>
+                <goals>
+                  <goal>copy-dependencies</goal>
+                </goals>
+                <phase>package</phase>
+                <configuration>
+                  <includeScope>runtime</includeScope>
+                  <outputDirectory>${project.build.directory}/package-dependencies</outputDirectory>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.codehaus.mojo</groupId>
+            <artifactId>exec-maven-plugin</artifactId>
+            <version>${exec-maven-plugin.version}</version>
+            <executions>
+              <execution>
+                <id>image</id>
+                <goals>
+                  <goal>exec</goal>
+                </goals>
+                <phase>package</phase>
+                <configuration>
+                  <executable>${java.home}/bin/java</executable>
+                  <workingDirectory>${project.basedir}</workingDirectory>
+                  <arguments>
+                    <argument>-Dprism.package.unverifiedJdk=${prism.package.unverifiedJdk}</argument>
+                    <argument>packaging/macos/PackageImage.java</argument>
                     <argument>${project.version}</argument>
                   </arguments>
                 </configuration>

@@ -12,7 +12,7 @@ a taskbar.
 | `prism-macos.svg` | The tile on Apple's 1024 grid (an 824 body, 100 on every side) |
 | `prism.ico` | Windows (`jpackage --icon`): 16, 20, 24, 32, 40, 48, 64 and 256 px |
 | `prism.png` | Linux (`jpackage --icon`): 512 px |
-| `prism.icns` | macOS: 16 to 1024 px, from `prism-macos.svg` |
+| `prism.icns` | macOS (`jpackage --icon`): 16 to 1024 px, from `prism-macos.svg` |
 | `prism-logotype.svg` | The logotype for light backgrounds: the icon beside PRISM, on one line (the README's) |
 | `prism-logotype-dark.svg` | The same for dark backgrounds (white text) |
 | `prism-logotype-descriptor.svg` | The icon, PRISM, and the descriptor below it, for light backgrounds |

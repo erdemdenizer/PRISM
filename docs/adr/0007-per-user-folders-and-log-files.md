@@ -79,9 +79,14 @@ Two facts shaped the answer:
 
 ## Consequences
 
-- Verified on Windows only: the file is created under `%LOCALAPPDATA%`, written from the
-  first line, and complete after the window is closed. The Linux and macOS rules are
-  unit-tested with an injected environment and have never run on those systems.
+- Verified on Windows: the file is created under `%LOCALAPPDATA%`, written from the
+  first line, and complete after the window is closed. Verified on macOS on 2026-11-29,
+  on an Apple Silicon Mac ([evidence](../evidence/macos-validation-2026-11-29.md)): the log
+  folder was `~/Library/Logs/PrismSystemResourceManager` and the settings file, the
+  instance lock and the journal folder were in
+  `~/Library/Application Support/PrismSystemResourceManager`, both from the application
+  itself and from the image verification, which gave each start a home of its own. The
+  Linux rules are unit-tested with an injected environment and have never run there.
 - The Apple guide lists `Logs` among the subdirectories of a Library directory without
   saying in which domains it exists. That the user's Library has one is the convention
   applications follow, not a quotation.

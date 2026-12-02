@@ -13,6 +13,30 @@ Built in Java 25 and JavaFX 25, PRISM demonstrates core operating-system mechani
 
 ---
 
+## Download
+
+The current release is **PRISM 1.0.0**: [github.com/erdemdenizer/PRISM/releases/tag/v1.0.0](https://github.com/erdemdenizer/PRISM/releases/tag/v1.0.0). Each file carries its own Java runtime, so no Java installation is needed.
+
+| System | File | How to start |
+|---|---|---|
+| Windows 11 or 10, x64 (verified on Windows 11; Windows 10 not tested) | `prism-1.0.0-windows-x64.zip` | Unzip, open the `PRISM` folder, run `PRISM.exe`. The build is not code-signed, so SmartScreen may warn the first time: **More info → Run anyway**. |
+| Linux, x64 (verified on Ubuntu 24.04) | `prism-1.0.0-linux-x64.tar.gz` | `tar -xzf prism-1.0.0-linux-x64.tar.gz`, then run `PRISM/bin/PRISM`. |
+| macOS 11 or later, Apple Silicon (verified on macOS 26) | `PRISM-1.0.0-macos-arm64.zip` | Unzip. It is not notarized, so the first open takes one of two routes ([details](packaging/macos/README.txt)): in **Finder**, drag `PRISM.app` out of the unzipped folder (for example into Applications) **before opening it**, double-click it, press Done, then **System Settings → Privacy & Security → Open Anyway**; or, before the first open, run `xattr -dr com.apple.quarantine PRISM.app`. Never turn Gatekeeper off. |
+
+Each archive has a `.sha256` file beside it on the release page. `prism-demo`, a controllable workload to try limits on, is in the same folder as PRISM (`prism-demo.exe`, `bin/prism-demo`, `PRISM.app/Contents/MacOS/prism-demo`). Ordinary monitoring needs no administrator or root rights.
+
+What each system offers differs where the operating system differs; the **Settings** page lists it for the system PRISM runs on:
+
+| | Windows | Linux | macOS |
+|---|---|---|---|
+| Monitoring, processes, End task, Force kill, Suspend, Resume, Priority | yes | yes | yes |
+| CPU limit | native (Job Object) | native (systemd scope, with consent) or emulated | emulated |
+| Memory limit | native (Job Object) | native (systemd scope, with consent) | not offered |
+| OOM Guard | monitors, warns, acts | monitors, warns, acts | monitors and warns |
+| Processes listed | all | all | the current user's: the monitoring library lists only processes whose details an unprivileged program can read; the Overview still counts all |
+
+---
+
 ## What PRISM Does
 
 ### 1. Real-Time Resource Telemetry (Overview & Performance)
@@ -68,7 +92,7 @@ $env:JAVA_HOME = 'C:\path\to\jdk-25'
 # Compile with warnings as errors
 .\mvnw.cmd -q compile
 
-# Run full quality gate (665+ tests, Spotless, SpotBugs, JaCoCo)
+# Run full quality gate (2,600+ tests, Spotless, SpotBugs, JaCoCo)
 .\mvnw.cmd verify
 
 # Start the application
@@ -143,8 +167,8 @@ PRISM includes a dedicated, safe target workload (`prism.srm.demo.DemoWorkload`)
 | Checkpoint | Scope | Core Additions | Status |
 |---|---|---|---|
 | **Checkpoint 1 (Milestones 1–5)** | Read-Only Monitoring | Architecture setup, OSHI telemetry backend, Process identity model, rate calculators, basic table view, and console probes. | Completed & Verified |
-| **Checkpoint 2 (Milestones 6–10)** | Interactive Process Control & Safety Engine | Full Win32/JNA process controller (Kill, Suspend, Resume, Priority), `ProtectionRules` safety guard, controllable demo workload (`prism.srm.demo`), Job Object limits, OOM Guard, UI redesign (223 new/refactored files, IBM Plex Sans, dark/light themes, Logs page). | **Current Presentation** |
-| **Final Checkpoint (Milestones 11–13)** | Hardening & Native Packaging | Standalone `.msi` packaging via `jpackage`, Linux cgroups/systemd transient scope limits, high-load stress testing. | In Progress |
+| **Checkpoint 2 (Milestones 6–10)** | Interactive Process Control & Safety Engine | Full Win32/JNA process controller (Kill, Suspend, Resume, Priority), `ProtectionRules` safety guard, controllable demo workload (`prism.srm.demo`), Job Object limits, OOM Guard, UI redesign (223 new/refactored files, IBM Plex Sans, dark/light themes, Logs page). | Completed & Verified |
+| **Final (Milestones 11–13 and the final stage)** | Hardening, Linux & macOS, Packaging | Self-contained application images built with `jpackage` for Windows, Linux and macOS; Linux native limits through systemd transient scopes; validated OOM Guard interventions on Windows and Linux; macOS disk and network totals; validation on real Windows, Linux and macOS desktops. | **Released as 1.0.0** |
 
 ---
 

@@ -387,6 +387,11 @@ public final class LinuxScopeLimiter implements ResourceLimiter {
         worker.setDaemon(true);
         worker.start();
         try {
+            // CompletableFuture.get returns an answer already there without looking at the interrupt, so a probe
+            // that finished first would hide an interrupt that came before the wait (seen on a 2-processor VM).
+            if (Thread.interrupted()) {
+                throw new InterruptedException();
+            }
             return Optional.of(done.get(nanosOf(bound), TimeUnit.NANOSECONDS));
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();

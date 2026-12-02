@@ -104,6 +104,48 @@ class SettingsPageSceneTest {
         assertThat(refreshed[0]).isEqualTo(1);
     }
 
+    /**
+     * Every segment of both selectors, Theme and Units, draws the focus ring when the keyboard reaches it and none
+     * without (UI-8, WCAG 2.4.7). The clean run of verify-image.ps1 found the Units segments drawn the same with and
+     * without the focus (2026-11-30).
+     */
+    @Test
+    void everySegmentShowsTheFocusRingOnlyWithTheKeyboardFocus() {
+        List<String> seen = SnapshotHarness.inspect(
+                Theme.LIGHT,
+                1100,
+                700,
+                () -> page(ThemeMode.SYSTEM, new ArrayList<>(), new ArrayList<>(), Optional.empty()),
+                root -> {
+                    List<String> facts = new ArrayList<>();
+                    javafx.css.PseudoClass focusVisible = javafx.css.PseudoClass.getPseudoClass("focus-visible");
+                    List<Node> segments = new ArrayList<>(root.lookupAll(".settings-appearance"));
+                    segments.addAll(root.lookupAll(".settings-unit"));
+                    for (Node node : segments) {
+                        RadioButton segment = (RadioButton) node;
+                        root.applyCss();
+                        boolean without = ringShown(segment);
+                        segment.pseudoClassStateChanged(focusVisible, true);
+                        root.applyCss();
+                        boolean with = ringShown(segment);
+                        segment.pseudoClassStateChanged(focusVisible, false);
+                        facts.add(segment.getText() + ": " + without + " " + with);
+                    }
+                    return facts;
+                });
+
+        assertThat(seen)
+                .hasSize(ThemeMode.values().length + SizeUnits.values().length)
+                .allSatisfy(fact -> assertThat(fact).endsWith(": false true"));
+    }
+
+    private static boolean ringShown(javafx.scene.layout.Region segment) {
+        javafx.scene.layout.Border border = segment.getBorder();
+        return border != null
+                && border.getStrokes().stream()
+                        .anyMatch(stroke -> !javafx.scene.paint.Color.TRANSPARENT.equals(stroke.getTopStroke()));
+    }
+
     @Test
     void theAppearanceReadAtStartUpIsSelectedAndIsNoChange() {
         List<ThemeMode> changes = new ArrayList<>();

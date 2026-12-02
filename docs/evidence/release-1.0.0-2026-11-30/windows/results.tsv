@@ -1,0 +1,202 @@
+﻿scenario	check	result	detail
+environment	os	INFO	Microsoft Windows 11 Enterprise build 26100 culture=tr-TR processors=32 environment=clean
+environment	no-jdk	PASS	java on the original PATH=0 JAVA_HOME set=False registry keys=0 java.exe under the program folders=0
+environment	image-exists	PASS	120,7 MiB
+environment	cfg-PRISM.cfg	PASS	names win.norestart=true
+environment	cfg-prism-demo.cfg	PASS	names win.norestart=true
+environment	runtime-java-exe	INFO	runtime\bin\java.exe exists=False
+environment	runtime-has-localedata	PASS	runtime\release MODULES
+environment	demo-help	PASS	exit=0
+environment	demo-version	PASS	first line [prism-demo 1.0.0], exit=0
+probe	ended	PASS	ended=True exit=0 last line [probe.end=ok]
+probe	localedata-module	PASS	10 modules
+probe	turkish-number	PASS	1.234.567,5
+probe	turkish-percent	PASS	%25
+probe	turkish-date	PASS	15 Ocak 2026
+probe	turkish-upper-i	PASS	İ
+probe	product-formatter	INFO	Quantity[number=1,2, unit=GiB]
+probe	javafx-toolkit	PASS	Platform.startup returned on the image runtime
+probe	logback-service	PASS	ch.qos.logback.classic.LoggerContext
+probe	platform-lists-processes	PASS	84 processes through OSHI and JNA
+probe	platform-system-snapshots	PASS	1 snapshots
+probe	own-row-found	PASS	pid 7624
+probe	java	INFO	Eclipse Adoptium 25.0.5 locale=tr_TR oom-signal=VALIDATED
+probe	control-profile	INFO	ControlProfile[capabilities={END_TASK=Capability[level=NATIVE_SOFT, mechanism=Optional[CLOSE_REQUEST]], SUSPEND=Capability[level=NATIVE_SOFT, mechanism=Optional[PER_THREAD_SUSPENSION]], RESUME=Capability[level=NATIVE_SOFT, mechanism=Optional[PER_THREAD_SUSPENSION]], FORCE_KILL=Capability[level=NATIVE_HARD, mechanism=Optional[PROCESS_HANDLE_TERMINATE]], CHANGE_PRIORITY=Capability[level=NATIVE_SOFT, mechanism=Optional[PRIORITY_CLASS]]}, listedPriorities={6=BELOW_NORMAL, 4=LOW, 13=HIGH, 10=ABOVE_NORMAL, 8=NORMAL}]
+probe	safe2-CHANGE_PRIORITY-refused	PASS	[ACCESS_DENIED | PRISM does not act on self (PID 7624). It is PRISM's own process.] alive afterwards=true
+probe	safe2-SUSPEND-refused	PASS	[ACCESS_DENIED | PRISM does not act on self (PID 7624). It is PRISM's own process.] alive afterwards=true
+probe	safe2-END_TASK-refused	PASS	[ACCESS_DENIED | PRISM does not act on self (PID 7624). It is PRISM's own process.] alive afterwards=true
+probe	safe2-FORCE_KILL-refused	PASS	[ACCESS_DENIED | PRISM does not act on self (PID 7624). It is PRISM's own process.] alive afterwards=true
+probe	safe2-MANAGE-refused	PASS	[ACCESS_DENIED | LimitResult[request=LimitRequest[action=MANAGE, identity=ProcessIdentity[pid=7624, startTime=2026-11-29T23:36:08.551Z], name=self, percent=OptionalInt.empty, bytes=OptionalLong.empty, oom=Optional.empty, consents=[]], outcome=ControlOutcome[result=ACCESS_DENIED, nativeCode=OptionalInt.empty, detail=Optional[refused by PRISM: OWN_PROCESS]], message=PRISM does not manage self (PID 7624)., explanation=It is PRISM's own process., fallback=Optional.empty, consent=Optional.empty]]
+probe	runtime-stopped	PASS	real runtime shut down in the probe
+single-process	start	INFO	1913 ms to the window
+single-process	window-in-started-process	PASS	window belongs to the started PID 8856
+single-process	no-child-prism	PASS	children: 
+single-process	one-prism-process	PASS	1 process(es) of PRISM.exe
+single-process	not-in-a-job	PASS	IsProcessInJob false
+single-process	javafx-and-jna-loaded	PASS	glass and JNA modules in the process
+single-process	jvm-from-the-image	PASS	jvm.dll is the one of the image
+single-process	page-Overview	PASS	opened
+single-process	page-Processes	PASS	opened
+single-process	page-Performance	PASS	opened
+single-process	page-Limits	PASS	opened
+single-process	page-OOM Guard	PASS	opened
+single-process	page-Logs	PASS	opened
+single-process	page-Settings	PASS	opened
+single-process	overview-readings	INFO	Ctrl+1 / Ctrl+1 / Overview / Ctrl+2 / Ctrl+2 / Processes / Ctrl+3 / Ctrl+3 / Performance / Ctrl+4 / Ctrl+4 / Limits / Ctrl+5 / Ctrl+5 / OOM Guard / Ctrl+6 / Ctrl+6 / Logs / Ctrl+7 / Ctrl+7 / Settings / Overview / Overview / CPU / CPU / 0,6 / 0,6 / % / % / Utilization, last 60 s / Utilization, last 60 s / 100 % / 100 % / Memory / Memory / 28,3 % / 28,3 % / 2,3 / 2,3 / GiB / GiB / In use, last 60 s / In use, last 60 s / 8,0 GiB / 8,0 GiB / Disk / Disk / Unavailable / Unavailable / No value read from the system / No value read from the system / Network / Network / Unavailable / Unavailable / No value read from the system / No value read from the system / Operating system / Operating system / Windows 11 (build 26100) / Windows 11 (build 26100) / Uptime / Uptime / 00:01:46 / 00:01:46 / Processes / Processes / 86 / 86 / Managed / Managed / 0 / 0 / OOM Guard / OOM Guard / Normal / Normal / Monitoring / Monitoring
+single-process	own-row-buttons	INFO	Suspend found=True enabled=False, Resume found=True enabled=False, Priority found=True enabled=False, End task… found=True enabled=False, Force kill… found=True enabled=False
+single-process	ui-own-row-actions-disabled	PASS	every action found and disabled: 5 of 5
+single-process	ui-own-row-says-why	PASS	line [This is PRISM's own process. PRISM does not suspend, end, change, limit or manage itself.], 5 of 5 controls say it when pointed at
+single-process	ui-own-row-menu-disabled	PASS	context menu: Add to OOM management enabled=False, Force kill… enabled=False, Manage enabled=False, Set CPU limit… enabled=False, Suspend enabled=False; own process still selected: True
+single-process	own-process-alive-and-running	PASS	alive=True, 0 of 135 threads suspended, requests that reached the service=0
+single-process	second-launch-shows-dialog	PASS	main window of the second launch=False, dialog says [PRISM is already running for this user, or is still closing. Only one PRISM may run at a time, so that two never limit the same process: switch to the window that is open, or try again in a moment.]
+single-process	second-launch-exits	PASS	ended=True exit=0
+single-process	second-launch-one-main-window	PASS	the first copy runs on
+single-process	close-ends-the-process	PASS	ended=True exit=0 in 341 ms
+single-process	nothing-left	PASS	0 process(es) left
+single-process	log-says-shutdown-complete	PASS	the last step of LIFE-1 is in the file
+single-process	log-no-linkage-error	PASS	no class or native loading failure
+demo-native	demo-is-one-process	PASS	started 4880, works in 4880, children=0
+demo-native	demo-starts-outside-a-job	PASS	IsProcessInJob false: the launcher made no job
+demo-native	load-is-measurable	PASS	19.9 % of the machine over 5 s before any limit
+demo-native	cpu-no-fallback-offered	PASS	after Set limit: NONE
+demo-native	cpu-reported-native	PASS	the log names the enforcement=True; page says: prism-demo (PID 4880) is limited to 5 % of the CPU. Enforced by the system (Job Object). The process and the child processes it starts from now on share the cap; it stays in the job until it exits.
+demo-native	demo-in-a-job	PASS	in-job=True
+demo-native	cpu-applied-measured	PASS	4.9 % over 8 s with a limit of 5 %
+demo-native	cpu-removed-measured	PASS	20 % over 6 s after the removal
+demo-native	memory-offered	PASS	enabled=True help=[Sets the memory limit: a native cap on what the process may commit where the system has one, otherwise its resident memory, watched and not capped.]
+demo-native	memory-reported-native	PASS	after Set limit: NONE; the log names the limit=True
+demo-native	demo-survives-memory-limit	PASS	alive
+demo-native	memory-removal-reported	PASS	the log says so
+demo-native	limit-before-close	PASS	5 %
+demo-native	close-with-limits-ends	PASS	ended=True exit=0 in 363 ms
+demo-native	close-leaves-demo-running	PASS	alive=True, 0 of 27 threads suspended
+demo-native	close-clears-native-cpu	PASS	19.9 % after PRISM closed
+demo-native	ledger-after-close	INFO	0 ledger file(s) left
+memory-enforced	limit-set	PASS	after Set limit: NONE
+memory-enforced	allocation-refused-at-the-limit	PASS	[grow.failed=320 | Unable to allocate 16777216 bytes] exited=False
+memory-enforced	committed-within-the-limit	PASS	500 MiB committed with a limit of 512 MiB
+memory-enforced	allocation-goes-on-after-removal	PASS	[grow.end=768] exited=False
+memory-enforced	close-ends	PASS	exit=0 in 367 ms
+memory-clears-at-close	limit-set	PASS	after Set limit: NONE
+memory-clears-at-close	allocation-refused-at-the-limit	PASS	[grow.failed=320 | Unable to allocate 16777216 bytes] exited=False
+memory-clears-at-close	close-ends	PASS	exit=0 in 368 ms
+memory-clears-at-close	allocation-goes-on-after-close	PASS	[grow.end=768] exited=False
+user-suspension	suspended	PASS	29 of 29 threads suspended
+user-suspension	close-ends	PASS	exit=0 in 348 ms
+user-suspension	stays-suspended-after-close	PASS	29 of 29 threads suspended
+user-suspension	next-start-resumes-nothing	PASS	29 of 29 threads suspended, 10 s after the start
+user-suspension	next-start-lists-it	PASS	Review is offered on the Processes page
+user-suspension	resumed-on-request	PASS	0 of 29 threads suspended
+user-suspension	runs-after-resume	PASS	load is back
+user-suspension	second-close-ends	PASS	exit=0 in 347 ms
+hard-kill-native	limit-before-kill	PASS	5.1 %
+hard-kill-native	log-complete-after-kill	PASS	last line [2026-11-30 02:40:42.786 INFO  [srm-limiter] prism.srm.application.ActivityLog - Set CPU limit: prism-demo (PID 6628) is limited to 5 % of the CPU. Enforced by the system (Job Object). The process and the child processes it starts from now on share the cap; it stays in the job until it exits.]
+hard-kill-native	log-holds-the-last-action	PASS	what happened just before the kill is in the file
+hard-kill-native	demo-survives-kill	PASS	alive=True
+hard-kill-native	limit-stays-after-kill	PASS	5 % with PRISM gone (LIFE-4)
+hard-kill-native	next-start-reports-it	PASS	the log reports the limit of the earlier session
+hard-kill-native	next-start-changes-nothing	PASS	5.1 % after the next start, 0 of 26 threads suspended (LIM-5)
+hard-kill-native	close-ends	PASS	exit=0 in 361 ms
+emulated-close	test-demo-in-a-job	PASS	launcher 1912, works in 6404
+emulated-close	offer	INFO	Use emulated limit / Cancel / Use the emulated CPU limit instead? / Use the emulated CPU limit instead? / prism-demo-in-job / prism-demo-in-job / PID 6404 / PID 6404 / The native limit was not applied: it is in a Job Object PRISM does not hold (another program's, or one an earlier PRISM limit left); a cap inside it would not be a share of the whole machine. The emulated limit stops and continues the process in short cycles; it is approximate and works only while PRISM runs. It can cost PRISM about a tenth of one logical processor while it holds the process back, because every pause lists the threads of the whole system. At most 4 emulated limits run at once on this computer. / The native limit was not applied: it is in a Job Object PRISM does not hold (another program's, or one an earlier PRISM limit left); a cap inside it would not be a share of the whole machine. The emulated limit stops and continues the process in short cycles; it is approximate and works only while PRISM runs. It can cost PRISM about a tenth of one logical processor while it holds the process back, because every pause lists the threads of the whole system. At most 4 emulated limits run at once on this computer.
+emulated-close	emulated-measured	PASS	4.8 % over 8 s with an emulated limit of 5 %
+emulated-close	reported-emulated	PASS	the Implementation column
+emulated-close	held-at-close	PASS	29 threads held just before the close
+emulated-close	close-ends	PASS	exit=0 in 354 ms
+emulated-close	no-thread-left-suspended	PASS	alive=True, at most 0 suspended in 3 s after PRISM closed (LIFE-1)
+emulated-close	load-is-back	PASS	20 %
+emulated-hard-kill	killed-while-holding	PASS	29 of 29 threads suspended after the kill
+emulated-hard-kill	next-start-resumes-nothing	PASS	29 of 29 suspended, 10 s after the start (LIFE-6)
+emulated-hard-kill	next-start-lists-it	PASS	Review is offered
+emulated-hard-kill	no-resume-offered-without-recorded-threads	PASS	an anonymous suspension count does not show whose it is
+emulated-hard-kill	says-why-and-what-to-do	PASS	[PRISM did not record which threads it suspended, and a suspension count does not show whose it is. PRISM changes nothing. If the process is stuck, resume it outside PRISM, for example in Resource Monitor.]
+emulated-hard-kill	still-suspended-after-review	PASS	29 of 29
+emulated-hard-kill	close-ends	PASS	exit=0 in 352 ms
+ctrl-c	users-suspended-before	PASS	24 of 24
+ctrl-c	limiter-at-work-before	PASS	5.1 % with an emulated limit of 5 %
+ctrl-c	signal-while-held	PASS	27 threads held just before the signal
+ctrl-c	ctrl-c-ends-prism	PASS	ended, exit code: True 130
+ctrl-c	hook-released-the-limiter	PASS	alive=True, at most 0 threads suspended in 3 s
+ctrl-c	hook-left-the-users	PASS	24 of 24 suspended (LIFE-2)
+process-control	priority-changed	PASS	priority class of the demo: BelowNormal
+process-control	suspended	PASS	29 of 29 threads suspended
+process-control	resumed	PASS	0 of 29 threads suspended
+process-control	runs-after-resume	PASS	load is back
+process-control	end-task-honest	PASS	demo alive=True; log: End task: prism-demo (PID 8900) has no window to ask to close. Use Force kill instead. [the process has no visible unowned top-level window]
+process-control	force-kill-enter-declines	PASS	dialogs open=0, demo alive=True
+process-control	force-kill-escape-declines	PASS	dialogs open=0, demo alive=True
+process-control	force-kill-ends-demo	PASS	demo ended=True
+process-control	force-kill-logged	PASS	log: Force kill: Force termination requested for prism-demo (PID 8900). The table shows when it has ended. [termination started]
+process-control	close-ends	PASS	exit=0 in 339 ms
+oom-guard	available-memory	INFO	75.4 % of physical memory available
+oom-guard	suspended-at-emergency	PASS	29 of 29 threads suspended
+oom-guard	page-state	INFO	[Emergency]
+oom-guard	action-logged	PASS	log: 2026-11-30 02:45:22.901 WARN  [srm-limiter] prism.srm.application.ActivityLog - OOM Guard suspended prism-demo (PID 6476): memory pressure.
+oom-guard	close-ends	PASS	exit=0 in 354 ms
+oom-guard	close-releases-the-hold	PASS	alive=True, at most 0 suspended in 3 s after PRISM closed
+oom-guard	load-is-back	PASS	the demo runs
+oom-hard-kill	killed-while-holding	PASS	29 of 29 threads suspended after the kill
+oom-hard-kill	next-start-resumes-nothing	PASS	29 of 29 suspended, 10 s after the start (LIFE-6)
+oom-hard-kill	next-start-lists-it	PASS	Review is offered
+oom-hard-kill	resume-offered	PASS	OOM Guard recorded the threads it suspended
+oom-hard-kill	resumed-after-check	PASS	0 of 29 threads suspended
+oom-hard-kill	close-ends	PASS	exit=0 in 342 ms
+keyboard	routes-come-back	PASS	every page: Tab returns to its sidebar entry; focus left PRISM at: 
+keyboard	every-stop-named	PASS	42 stops; without a name: 
+keyboard	focus-visible	PASS	42 stops; drawn the same with and without the focus: ; not told apart from what changes without a key: 
+keyboard	context-menu-by-keyboard	PASS	the context-menu key on the demo's row: [Suspend, Resume, Priority, End task…, Force kill…, Manage, Set CPU limit…, Add to OOM management, Remove from OOM management, Unmanage, Sort by, Ascending, Descending]
+keyboard	arrows-move-in-menu	PASS	highlighted at the start: [Suspend], after Down: [Resume], after Down again: [Priority]
+keyboard	escape-closes-menu	PASS	open just before: True; windows of PRISM that still show the menu after one Escape: 0; focus after it [5744]
+keyboard	shift-f10	INFO	Shift+F10 opens the menu: True; Escape presses until it closed: 2 (known JavaFX on Windows limitation, JDK-8090022)
+keyboard	close-ends	PASS	exit=0 in 340 ms
+console-close	console-window	INFO	class of the console window: ConsoleWindowClass
+console-close	users-suspended-before	PASS	24 of 24
+console-close	close-while-held	PASS	27 threads held just before the console was closed
+console-close	console-close-ends-prism	PASS	ended=True
+console-close	hook-released-the-limiter	PASS	alive=True, at most 0 threads suspended in 3 s
+console-close	hook-left-the-users	PASS	24 of 24 suspended (LIFE-2)
+demo-ctrl-c	limited-before	PASS	5.2 % with a native limit of 5 %
+demo-ctrl-c	ctrl-c-ends-demo	PASS	ended=True
+demo-ctrl-c	prism-goes-on	PASS	PRISM still runs
+demo-ctrl-c	prism-noticed	PASS	log: 2026-11-30 02:49:04.571 INFO  [srm-limiter] prism.srm.application.ActivityLog - prism-demo (PID 2748) has exited and is no longer managed.
+demo-ctrl-c	close-ends	PASS	exit=0 in 349 ms
+settings	capabilities-shown	INFO	Ctrl+1 / Ctrl+1 / Overview / Ctrl+2 / Ctrl+2 / Processes / Ctrl+3 / Ctrl+3 / Performance / Ctrl+4 / Ctrl+4 / Limits / Ctrl+5 / Ctrl+5 / OOM Guard / Ctrl+6 / Ctrl+6 / Logs / Ctrl+7 / Ctrl... / Settings / Settings / Settings / Appearance / Appearance / Theme / Theme / System / Light / Dark / Units / Units / GiB / MiB / GB / MB / System follows the operating system, also while PRISM runs. / System follows the operating system, also while PRISM runs. / Locations / Locations / Logs / Logs / Logs folder: <lad>\Prism\SystemResourceManager\logs / <lad>\Prism\SystemResourceManager\logs / Open log folder / Settings / Settings / Settings folder: <lad>\Prism\SystemResourceManager\settings / <lad>\Prism\SystemResourceManager\settings / Open settings folder / What this system offers / What this system offers / 8 functions, each with its level and how it works / Function / Function / Level / Level / How it works / How it works / End task. Level: Native soft. How it works: A close request to its windows; the process may ignore it / End task / End task / Native soft / Native soft / A close request to its windows; the process may ignore it / A close request to its windows; the process may ignore it / Force kill. Level: Native hard. How it works: Forced termination through the process handle / Force kill / Force kill / Native hard / Native hard / Forced termination through the process handle / Forced termination through the process handle / Suspend. Level: Native soft. How it works: Every thread suspended one by one; not atomic / Suspend / Suspend / Native soft / Native soft / Every thread suspended one by one; not atomic / Every thread suspended one by one; not atomic / Resume. Level: Native soft. How it works: Every thread suspended one by one; not atomic / Resume / Resume / Native soft / Native soft / Every thread suspended one by one; not atomic / Every thread suspended one by one; not atomic / Change priority. Level: Native soft. How it works: The priority class of the process / Change priority / Change priority / Native soft / Native soft / The priority class of the process / The priority class of the process / CPU limit. Level: Native hard. How it works: A Job Object, enforced by the system / CPU limit / CPU limit / Native hard / Native hard / A Job Object, enforced by the system / A Job Object, enforced by the system / Memory limit. Level: Native hard. How it works: A Job Object, enforced by the system / Memory limit / Memory limit / Native hard / Native hard / A Job Object, enforced by the system / A Job Object, enforced by the system / OOM Guard readings. Level: Validated. How it works: OOM Guard may act on the memory readings of this system, as far as its switches allow. / OOM Guard readings / OOM Guard readings / Validated / Validated / OOM Guard may act on the memory readings of this system, as far as its switches allow. / OOM Guard may act on the memory readings of this system, as far as its switches allow. / One process can still refuse an action or a limit: the Processes and Limits pages say so for that process. / One process can still refuse an action or a limit: the Processes and Limits pages say so for that process. / Monitoring / Monitoring
+settings	nothing-written-before-a-choice	PASS	no file at first start
+settings	radio-element	INFO	type=ControlType.RadioButton patterns=SelectionItemPatternIdentifiers.Pattern
+settings	first-start-system	PASS	System is selected at the first start (UI-7)
+settings	light-saved-at-once	PASS	the file says LIGHT while PRISM runs
+settings	dark-saved-at-once	PASS	the file says DARK while PRISM runs
+settings	dark-applied	INFO	brightness of the page 0.976 -> 0.155
+settings	open-logs-in-the-file-manager	PASS	explorer windows: [logs - Dosya Gezgini]
+settings	open-settings-in-the-file-manager	PASS	explorer windows: [settings - Dosya Gezgini]
+settings	close-ends	PASS	exit=0
+settings	dark-kept-after-restart	PASS	Dark is selected in the next session
+settings	damaged-moved-aside	PASS	1 file(s) kept aside
+settings	damaged-defaults-used	PASS	System is selected
+settings	damaged-said-on-the-page	PASS	the page tells it
+settings	damaged-close-ends	PASS	exit=0
+settings	newer-defaults-used	PASS	System is selected
+settings	newer-file-untouched	PASS	a choice in this session does not overwrite it
+settings	newer-said-on-the-page	PASS	the page tells it
+settings	newer-close-ends	PASS	exit=0
+settings	newer-file-untouched-after-close	PASS	still the same bytes
+closing	close-at-start-up	PASS	ended=True exit=0 in 818 ms
+closing	dialog-open	PASS	CPU limit dialog
+closing	close-with-dialog-open	INFO	ended while the dialog was open=True
+closing	closes-after-the-dialog	PASS	exit=0
+closing	close-during-save-ends	PASS	exit=0 in 353 ms
+closing	file-whole-after-close	PASS	265 characters
+closing	no-complaint-after-close-during-save	PASS	the next start reads it
+closing	never-two-running	PASS	at most 1 main window(s)
+closing	first-ended	PASS	the first copy closed
+closing	second-launch-outcome	INFO	exited=False exit=
+closing	next-start-works	PASS	nothing stale stops a later start
+closing	next-close-ends	PASS	exit=0
+paths	starts-from-a-path-with-spaces-and-turkish-letters	PASS	logs are in the folder with those letters
+paths	close-ends	PASS	exit=0
+paths	log-readable	PASS	the file ends with the shutdown
+system-theme	system-chosen	PASS	System is selected before the system theme changes
+system-theme	follows-the-system	PASS	brightness 0.975 -> 0.156 while running
+system-theme	close-ends	PASS	exit=0
+leftovers	javafx-cache	INFO	exists=True files=51
+leftovers	jna-temp	INFO	1 jna dll(s) under TEMP

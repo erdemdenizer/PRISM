@@ -1,0 +1,59 @@
+scenario	check	result	detail
+archive	sha256	PASS	49f6777197b9fbd6a28669595d008a4678b7d8c42f3b8cbb4d52e09e035ef628
+archive	unpacked	PASS	~/prism-mac/results/w5-verify/work/PRISM/PRISM.app
+archive	readme-beside-the-app	PASS	README.txt
+archive	launcher-PRISM-executable	PASS	Contents/MacOS/PRISM
+archive	launcher-prism-demo-executable	PASS	Contents/MacOS/prism-demo
+archive	runtime-inside	PASS	Contents/runtime/Contents/Home: release and lib/jvm.cfg
+archive	runtime	INFO	JAVA_VERSION="25.0.5" 
+archive	plist-CFBundleIdentifier	PASS	org.prism.srm: the team identifier, no personal name
+archive	plist-CFBundleName	PASS	PRISM
+archive	plist-CFBundleShortVersionString	PASS	0.1.0: the release the user reads, from PRISM-0.1.0-macos-arm64.zip
+archive	plist-CFBundleVersion	PASS	1.1.0: the build version, never starting at zero
+archive	plist-LSMinimumSystemVersion	PASS	11.0: what the binaries of this JDK declare (minos 11.0)
+archive	plist-NSHighResolutionCapable	PASS	true
+archive	plist-no-microphone	PASS	PRISM carries no microphone purpose string
+signature	codesign-detail	INFO	Identifier=org.prism.srm Format=app bundle with Mach-O thin (arm64) CDHash=94ec1a277075e47e50e1aca5d615f6acf61e1910 Signature=adhoc TeamIdentifier=not set 
+signature	codesign-verify	PASS	
+signature	gatekeeper	INFO	~/prism-mac/results/w5-verify/work/PRISM/PRISM.app: rejected 
+signature	quarantine	INFO	none on the built bundle; a downloaded archive gets one
+probe	ended	PASS	exit=0 last line [probe.end=ok]
+probe	localedata-module	PASS	10 modules
+probe	turkish-number	PASS	1.234.567,5
+probe	turkish-percent	PASS	%25
+probe	turkish-date	PASS	15 Ocak 2026
+probe	turkish-upper-i	PASS	İ
+probe	product-formatter	INFO	Quantity[number=1,2, unit=GiB]
+probe	javafx-toolkit	PASS	Platform.startup returned on the image runtime
+probe	logback-service	PASS	ch.qos.logback.classic.LoggerContext
+probe	platform-lists-processes	PASS	449 processes through OSHI and JNA
+probe	own-row-found	PASS	pid 19973
+probe	java	INFO	Eclipse Adoptium 25.0.5 locale=tr_TR oom-signal=UNVALIDATED
+probe	control-profile	INFO	ControlProfile[capabilities={SUSPEND=Capability[level=NATIVE_HARD, mechanism=Optional[STOP_SIGNAL]], RESUME=Capability[level=NATIVE_HARD, mechanism=Optional[STOP_SIGNAL]], CHANGE_PRIORITY=Capability[level=NATIVE_SOFT, mechanism=Optional[NICE_VALUE]], END_TASK=Capability[level=NATIVE_SOFT, mechanism=Optional[TERMINATION_SIGNAL]], FORCE_KILL=Capability[level=NATIVE_HARD, mechanism=Optional[KILL_SIGNAL]]}, listedPriorities={}]
+probe	oom-signal-unvalidated	PASS	UNVALIDATED
+probe	safe2-CHANGE_PRIORITY-refused	PASS	[ACCESS_DENIED | PRISM does not act on self (PID 19973). It is PRISM's own process.] alive afterwards=true
+probe	safe2-SUSPEND-refused	PASS	[ACCESS_DENIED | PRISM does not act on self (PID 19973). It is PRISM's own process.] alive afterwards=true
+probe	safe2-END_TASK-refused	PASS	[ACCESS_DENIED | PRISM does not act on self (PID 19973). It is PRISM's own process.] alive afterwards=true
+probe	safe2-FORCE_KILL-refused	PASS	[ACCESS_DENIED | PRISM does not act on self (PID 19973). It is PRISM's own process.] alive afterwards=true
+probe	safe2-MANAGE-refused	PASS	[ACCESS_DENIED | LimitResult[request=LimitRequest[action=MANAGE, identity=ProcessIdentity[pid=19973, startTime=2026-11-29T16:28:12.339Z], name=self, percent=OptionalInt.empty, bytes=OptionalLong.empty, oom=Optional.empty, consents=[]], outcome=ControlOutcome[result=ACCESS_DENIED, nativeCode=OptionalInt.empty, detail=Optional[refused by PRISM: OWN_PROCESS]], message=PRISM does not manage self (PID 19973)., explanation=It is PRISM's own process., fallback=Optional.empty, consent=Optional.empty]]
+probe	runtime-stopped	PASS	real runtime shut down in the probe
+single-process	start	INFO	3 s to monitoring, started with JAVA_HOME unset and PATH=/usr/bin:/bin
+single-process	started	PASS	PRISM started on Java 25.0.5 (Eclipse Adoptium), JavaFX 25.0.4+2.
+single-process	no-jdk-needed	PASS	the bundle ran with no JDK on PATH and no JAVA_HOME
+single-process	monitoring	PASS	process monitoring started
+single-process	detected-macos	PASS	Detected system: macOS (os.name=Mac OS X, os.version=26.6.2, os.arch=aarch64).
+single-process	launcher-runs-the-jvm	PASS	pid 20256 exe=~/prism-mac/results/w5-verify/work/PRISM/PRISM.app/Contents/MacOS/PRISM
+single-process	no-child-process	PASS	children: 
+single-process	one-prism-process	PASS	1 process(es) of the image
+single-process	log-folder	PASS	<home>/Library/Logs/PrismSystemResourceManager
+single-process	settings-folder	PASS	<home>/Library/Application Support/PrismSystemResourceManager
+single-process	window-on-screen	PASS	1315 1100x728
+single-process	second-launch-refused	PASS	PRISM does not start: PRISM is already running for this user, or is still closing. Only one PRISM may run at a time, so 
+single-process	first-still-running	PASS	pid 20256
+sigterm	ended-within-20s	PASS	SIGTERM to 20256, the shutdown hook path (LIFE-5)
+sigterm	nothing-left	PASS	processes of the image afterwards: 
+window-close	exit-code	INFO	exit=0
+window-close	controlled	PASS	Shutdown started. Shutdown complete: monitoring and its executors are stopped. 
+window-close	nothing-left	PASS	processes of the image afterwards: 
+demo	help	PASS	exit=0 Usage: prism-demo [--cpu <percent>] [--memory <size>] [--duration <time>] [--wor
+demo	demo-left-nothing	PASS	processes of the image afterwards: 

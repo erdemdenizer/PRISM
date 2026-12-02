@@ -28,7 +28,7 @@ public final class CapabilityWords {
             case TERMINATION_SIGNAL -> "The termination signal; the process may handle or ignore it";
             case KILL_SIGNAL -> "The kill signal; the process cannot ignore it";
             case STOP_SIGNAL -> "The stop and continue signals; other programs can continue the process";
-            case NICE_VALUE -> "The nice value; without privileges it can only be raised";
+            case NICE_VALUE -> "The nice value; without privileges a priority can be lowered, not raised";
             case DUTY_CYCLE -> "A duty cycle PRISM runs; approximate, and only while PRISM runs";
             case JOB_OBJECT -> "A Job Object, enforced by the system";
             case SYSTEMD_SCOPE -> "A systemd scope, enforced by the system";

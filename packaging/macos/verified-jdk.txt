@@ -1,0 +1,6 @@
+# The JDK whose jpackage this image was last verified with (ADR-0020). PackageImage refuses another
+# JDK until the checks of verify-image.sh have been run again with it and this file says so. What a
+# change of JDK can change without any build failing: the launcher's process model inside the bundle,
+# the Info.plist jpackage writes, and the ad-hoc signature it applies.
+java.version=25.0.5
+java.vendor=Eclipse Adoptium
