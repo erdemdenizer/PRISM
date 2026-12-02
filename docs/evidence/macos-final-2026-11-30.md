@@ -111,9 +111,13 @@ A copy with the quarantine attribute a Safari download gets
    window, no error, no crash report. Moving `PRISM.app` to the Desktop in Finder and using
    Control-click > Open behaved the same way.
 
-**The icon is PRISM's own.** Asked to look closely, the person answered that it is an indigo
-square with a white triangle, which is `packaging/icons/prism.icns`. The icon is correct in the
-Dock.
+**The icon is PRISM's own, in all three places.** Asked to look closely, the person answered that
+it is an indigo square with a white triangle, which is `packaging/icons/prism.icns`. The Dock was
+then zoomed into directly and shows the same, and so does the Finder listing. The Cmd+Tab
+switcher could not be captured, because it exists only while Cmd is held; the person checked it
+by hand on 2026-12-02 and confirmed PRISM's icon appears there too. All three are drawn from the
+one `CFBundleIconFile`, which `verify-image.sh`'s `icon-is-prisms` check proves is byte for byte
+the master icon.
 
 ### 4.2 Why it did not open, and why that is not PRISM
 
