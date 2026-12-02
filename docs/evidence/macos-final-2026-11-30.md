@@ -275,6 +275,45 @@ What this changes in the record:
 * A restart would prove nothing about this. The material at `~/prism-mac/gatekeeper-retest` is
   still never-launched; what it needs is a person at the keyboard, not a reboot.
 
+### 4.6 The flow, followed to its end on 2026-12-02, and why it closes on itself
+
+The whole Gatekeeper flow was then driven to the last button, with a person pressing the two that
+the desktop-control tooling refuses to reach.
+
+1. Launch the quarantined bundle. The two-button panel appears; "Bitti" dismisses it. syspolicyd
+   records the block.
+2. System Settings > Privacy & Security then shows the row **"PRISM", Mac'inizi korumak için
+   engellendi.** with a **Yine de Aç** button. Pressing it relaunches the application.
+3. The three-button panel appears: **"PRISM" açılsın mı?** with Çöp Sepeti'ne Taşı (blue and the
+   default), **Yine de Aç**, and Bitti. The person pressed the middle one.
+4. **The application still did not open.** No process survived, no log line was written, and the
+   bundle was untouched.
+
+What step 3 actually launches is the reason. `mount` shows it:
+
+    ~/prism-mac/gatekeeper-retest/PRISM/PRISM.app on /private/var/folders/.../AppTranslocation/...
+    (nullfs, local, nodev, nosuid, read-only, nobrowse)
+
+The approval relaunches the application **under App Translocation**, from a read-only nullfs
+mirror, because the bundle still carries the quarantine attribute and has never been moved by
+hand in Finder. The mirror carries that attribute too and nothing can clear it there, and the
+approval recorded against the real path does not cover the mirror, so Gatekeeper refuses the
+copy it just launched. The attribute on the real bundle bears this out: it stayed
+`0083;…;Safari;` throughout, never gaining the approval bit that 2026-11-30's copy showed
+(`0183`). The icon in the Dock with no window is this loop, nothing else.
+
+So the two routes the README used to lead with do not complete on this Mac, and now the reason is
+known and is not PRISM's: an un-notarized application approved in place is relaunched
+translocated, and translocation re-imposes the very condition that was approved away. The route
+the README now leads with was confirmed once more the same afternoon, on a fresh `unzip` of the
+release archive with the attribute cleared before the first open: 51 threads, 11 dylibs, 322 MB
+resident, and `PRISM started on Java 25.0.5 (Eclipse Adoptium), JavaFX 25.0.4+2` in its own log.
+
+One variant remains untried: moving `PRISM.app` out of its unpacked folder in Finder **before**
+ever opening it, which ends translocation, and only then using Control-click > Open. On
+2026-11-30 the person did move a copy to the Desktop, but that copy had already been refused once
+while quarantined, and such a copy stays refused. A notarized build would avoid all of it.
+
 ## 5. The desktop checks
 
 Run on a fresh `unzip` of the release archive at `~/prism-mac/r4/PRISM/PRISM.app`, with the

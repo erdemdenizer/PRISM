@@ -29,7 +29,12 @@ eight-line test application that was ad-hoc signed and quarantined, so it is not
 PRISM; whether it is that machine or that version of macOS is not established. On 2026-12-02 the
 same Mac was checked again: a notarized application given the same quarantine attribute opened
 normally there, so what fails is the approval of an application Gatekeeper will not accept, and a
-notarized build of PRISM would need none of this. The evidence is in
+notarized build of PRISM would need none of this. Driving the flow to its end showed why those
+two routes close on themselves: Open Anyway relaunches the application under App Translocation,
+from a read-only copy that still carries the quarantine attribute, so macOS refuses the copy it
+just launched. If you want to try them anyway, move PRISM.app out of the folder you unpacked it
+into first, in Finder, before opening it even once: that ends translocation, and a copy that has
+already been refused once stays refused. The evidence is in
 docs/evidence/macos-final-2026-11-30.md.
 
 The demo workload
