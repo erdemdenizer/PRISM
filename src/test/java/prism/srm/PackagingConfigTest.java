@@ -186,6 +186,28 @@ class PackagingConfigTest {
         assertThat(bash.waitFor()).as("bash -n said: %s", output).isZero();
     }
 
+    /**
+     * ADR-0020: the archive must carry no AppleDouble entries. Without {@code --norsrc
+     * --noextattr} ditto stores every file's extended attributes as a separate {@code ._name}
+     * entry; Finder's unarchiver writes those out as real files inside the bundle, they are not in
+     * the signature's seal, and macOS then refuses the application as damaged with no Open Anyway
+     * to offer. Measured on macOS 26.6.2 on 2026-11-30, where it stopped a downloaded 1.0.0 from
+     * opening at all, and hidden until then because the verifier unpacked with ditto, the one
+     * unarchiver that consumes those entries. {@code verify-image.sh} now proves it on a real
+     * archive; this keeps the flags and that scenario from being dropped.
+     */
+    @Test
+    void theArchiveCarriesNoAppleDoubleEntries() throws IOException {
+        assertThat(Files.readString(Path.of("packaging", "macos", "PackageImage.java")))
+                .contains("\"--norsrc\"")
+                .contains("\"--noextattr\"");
+        assertThat(Files.readString(Path.of("packaging", "macos", "verify-image.sh")))
+                .contains("check no-appledouble-in-the-bundle")
+                .contains("check signature-survives-a-double-click")
+                // It has to unpack with something that behaves as Finder does, never with ditto.
+                .contains("unzip -q \"$archive\"");
+    }
+
     /** ADR-0020: the Info.plist is checked key by key with the value each must have, not by text. */
     @Test
     void theBundleDescriptionIsCheckedWithItsValues() throws IOException {

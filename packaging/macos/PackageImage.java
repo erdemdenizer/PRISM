@@ -137,13 +137,24 @@ public final class PackageImage {
             default -> System.getProperty("os.arch");
         };
         Path archive = WORK.resolve("PRISM-" + version + "-macos-" + arch + ".zip");
-        // ditto keeps the bundle's symbolic links, its execute bits and its extended attributes,
-        // which a plain zip loses; losing them breaks the ad-hoc signature (ADR-0020).
+        // ditto keeps the bundle's symbolic links and execute bits, which a plain zip loses.
+        //
+        // --norsrc --noextattr is not a tidiness option, it is what makes the archive openable.
+        // Without them ditto stores each file's extended attributes as a separate AppleDouble
+        // "._name" entry, 172 of them for this bundle. Finder's unarchiver and plain unzip do not
+        // understand those entries and write them out as real files INSIDE PRISM.app; they are not
+        // in the signature's seal, so codesign then answers "a sealed resource is missing or
+        // invalid" and macOS refuses the application with "is damaged ... move it to the Trash",
+        // with no Open Anyway to offer. Measured on macOS 26.6.2 on 2026-11-30: a user who
+        // downloaded the 1.0.0 archive could not open it at all. Nothing of the signature depends
+        // on an extended attribute, and dropping them changes neither the links nor the modes.
         command(
                 folder.getParent(),
                 "/usr/bin/ditto",
                 "-c",
                 "-k",
+                "--norsrc",
+                "--noextattr",
                 "--keepParent",
                 folder.getFileName().toString(),
                 archive.toAbsolutePath().toString());
