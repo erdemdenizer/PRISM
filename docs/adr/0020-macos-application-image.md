@@ -121,8 +121,9 @@ verify it: the verification needs a logged-in desktop, which a hosted runner has
 ## Consequences
 
 - macOS gets a package that runs without a JDK, built and checked the same way as the other two.
-- A user has to Control-click to open it the first time, and the README says exactly how. That is the price
-  of having no Developer ID, and it is stated rather than worked around.
+- A user has to do something deliberate to open it the first time, and the README says exactly what. That is
+  the price of having no Developer ID, and it is stated rather than worked around. See the amendment of
+  2026-11-30: what that something is changed, and the Control-click route is not verified.
 - What the script does not check, a person has to: the window's pages on the screen, the process actions
   through the window, and a start by double-click from Finder.
 - `PackageImage` now shells out to `/usr/libexec/PlistBuddy`, `/usr/bin/codesign` and `/usr/bin/ditto`. All
@@ -130,3 +131,28 @@ verify it: the verification needs a logged-in desktop, which a hosted runner has
   of them is in the product: `PackageImage` is source-launched and nothing of it reaches the application.
 - Not covered: an Intel Mac (the archive names the architecture, and nothing is cross-built); a macOS older
   than 26; and the `.dmg` and notarization above.
+
+## Amendment, 2026-11-30: the first-open flow is not verified, and the archive needed a fix
+
+Validating the 1.0.0 release on a borrowed Mac (macOS 26.6.2, Apple M2) changed two things above.
+
+**The archive was unopenable, and `verify-image.sh` could not see it.** `ditto -c -k --keepParent`
+stored each file's extended attributes as a separate AppleDouble `._*` entry, 172 of them. Finder's
+unarchiver and `unzip` write those out as real files inside the bundle, where they are not in the
+signature's seal, so macOS refused the application with "is damaged … move it to the Trash" and
+offered no Open Anyway at all. The verifier unpacked with `ditto -x -k`, the one method that hides
+the defect, and so passed. Fixed with `--norsrc --noextattr`, and the verifier now also unpacks the
+way Finder does. This is the second time the same AppleDouble flaw has been found in this project.
+
+**"The two documented ways to open it anyway" is unverified.** On that Mac neither worked:
+Gatekeeper showed its ordinary "cannot verify" dialog, Open Anyway was offered and pressed, and the
+result was a PRISM icon in the Dock with no window and no error, with nothing of PRISM's own code
+reached. The same Mac behaved identically with an eight-line ad-hoc-signed, quarantined test
+application, so the cause is not PRISM; whether it is that machine or that version of macOS is not
+established. The one route proved to work there is to clear the attribute before the first open,
+`xattr -dr com.apple.quarantine PRISM.app`, and `packaging/macos/README.txt` now leads with it.
+
+Until the flow is retested after a restart of that Mac, or on another Mac, the paragraph above
+about Control-click > Open and System Settings > Open Anyway states what Apple documents, not what
+this project has observed. Everything else in this ADR was verified on that Mac:
+`docs/evidence/macos-final-2026-11-30.md`.
