@@ -19,9 +19,9 @@ The current release is **PRISM 1.0.0**: [github.com/erdemdenizer/PRISM/releases/
 
 | System | File | How to start |
 |---|---|---|
-| Windows 10/11, x64 | `prism-1.0.0-windows-x64.zip` | Unzip, open the `PRISM` folder, run `PRISM.exe`. The build is not code-signed, so SmartScreen may warn the first time: **More info → Run anyway**. |
-| Linux, x64 | `prism-1.0.0-linux-x64.tar.gz` | `tar -xzf prism-1.0.0-linux-x64.tar.gz`, then run `PRISM/bin/PRISM`. |
-| macOS 11 or later, Apple Silicon | `PRISM-1.0.0-macos-arm64.zip` | Unzip. It is not notarized, so the first open takes one of two routes ([details](packaging/macos/README.txt)): in **Finder**, drag `PRISM.app` out of the unzipped folder (for example into Applications) **before opening it**, double-click it, press Done, then **System Settings → Privacy & Security → Open Anyway**; or, before the first open, run `xattr -dr com.apple.quarantine PRISM.app`. Never turn Gatekeeper off. |
+| Windows 11 or 10, x64 (verified on Windows 11; Windows 10 not tested) | `prism-1.0.0-windows-x64.zip` | Unzip, open the `PRISM` folder, run `PRISM.exe`. The build is not code-signed, so SmartScreen may warn the first time: **More info → Run anyway**. |
+| Linux, x64 (verified on Ubuntu 24.04) | `prism-1.0.0-linux-x64.tar.gz` | `tar -xzf prism-1.0.0-linux-x64.tar.gz`, then run `PRISM/bin/PRISM`. |
+| macOS 11 or later, Apple Silicon (verified on macOS 26) | `PRISM-1.0.0-macos-arm64.zip` | Unzip. It is not notarized, so the first open takes one of two routes ([details](packaging/macos/README.txt)): in **Finder**, drag `PRISM.app` out of the unzipped folder (for example into Applications) **before opening it**, double-click it, press Done, then **System Settings → Privacy & Security → Open Anyway**; or, before the first open, run `xattr -dr com.apple.quarantine PRISM.app`. Never turn Gatekeeper off. |
 
 Each archive has a `.sha256` file beside it on the release page. `prism-demo`, a controllable workload to try limits on, is in the same folder as PRISM (`prism-demo.exe`, `bin/prism-demo`, `PRISM.app/Contents/MacOS/prism-demo`). Ordinary monitoring needs no administrator or root rights.
 
