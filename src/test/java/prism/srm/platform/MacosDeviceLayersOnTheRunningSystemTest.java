@@ -21,12 +21,13 @@ import prism.srm.domain.NetworkCounters;
  * "Unavailable" on every Mac.
  *
  * <p>Two kinds of assertion, deliberately apart. The invariants hold on every Mac and fail the
- * build. The two that depend on the host — nothing unknown, and at least one physical device —
- * are the preconditions {@code DeviceRateTracker} needs for a total, and both can be false on a
- * Mac that is working correctly: a bridge, link aggregate or VLAN that carries an address is
- * rightly unknown ({@code MacosDeviceLayers}), and a virtual machine's disk is rightly logical,
- * because its interconnect is the documented "Virtual Interface". Those are assumptions, so such a
- * machine skips with the devices named rather than failing for doing the right thing.
+ * build. Those that depend on the host can be false on a Mac that is working correctly, so they
+ * are assumptions: such a machine skips with the devices named rather than failing for doing the
+ * right thing. Nothing unknown and at least one physical device are the preconditions
+ * {@code DeviceRateTracker} needs for a total; a bridge, link aggregate or VLAN that carries an
+ * address is rightly unknown ({@code MacosDeviceLayers}), and a virtual machine's disk is rightly
+ * logical, because its interconnect is the documented "Virtual Interface". A logical interface
+ * among the listed ones depends on the host too: a GitHub-hosted macOS runner lists en0 alone.
  */
 @EnabledOnOs(OS.MAC)
 class MacosDeviceLayersOnTheRunningSystemTest {
@@ -54,9 +55,10 @@ class MacosDeviceLayersOnTheRunningSystemTest {
                 .allSatisfy(line -> assertThat(line.layer())
                         .as("an interface the network stack made: %s", line.name())
                         .isEqualTo(DeviceLayer.LOGICAL));
-        // The whole point: not everything is one answer. A Mac lists more than one kind of each.
+        // The whole point: not everything is one answer. Every Mac lists the parts of its disks, so
+        // a logical disk is always there. Interfaces are checked at the end, as an assumption: a Mac
+        // can list hardware interfaces only (a GitHub-hosted macOS runner lists en0 alone).
         assertThat(disks).anySatisfy(disk -> assertThat(disk.layer()).isEqualTo(DeviceLayer.LOGICAL));
-        assertThat(interfaces).anySatisfy(line -> assertThat(line.layer()).isEqualTo(DeviceLayer.LOGICAL));
 
         List<String> unknown = Stream.concat(
                         disks.stream()
@@ -76,6 +78,14 @@ class MacosDeviceLayersOnTheRunningSystemTest {
         assertThat(interfaces)
                 .as("a Mac with no unknown device has a physical interface to add up")
                 .anySatisfy(line -> assertThat(line.layer()).isEqualTo(DeviceLayer.PHYSICAL));
+
+        // Last, because it depends on the host: whether a logical interface is listed at all. The
+        // ones the network stack makes are held to logical above whenever they are listed, and
+        // MacosDeviceLayersTest holds both answers with a fake registry.
+        assumeTrue(
+                interfaces.stream().anyMatch(line -> line.layer() == DeviceLayer.LOGICAL),
+                "this Mac lists hardware interfaces only, which is a correct answer here: "
+                        + interfaces.stream().map(NetworkCounters::name).toList());
     }
 
     /**
