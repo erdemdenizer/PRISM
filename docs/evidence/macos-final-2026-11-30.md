@@ -223,6 +223,58 @@ approve an ad-hoc-signed application through Control-click > Open or Open Anyway
 restart of this Mac or a second Mac. The material is ready and never launched at
 `~/prism-mac/gatekeeper-retest`, with instructions in `~/prism-mac/RESTART-TEST.md`.
 
+### 4.5 Corrected on 2026-12-02: nothing was wedged, Gatekeeper was waiting for an answer
+
+Reading the system log with `/usr/bin/log` rather than `log` settled it. `log` is a shell function
+in this account's profile, so every earlier attempt to read the log in sections 4.2 to 4.4 ran
+that function and returned nothing; the log was never actually read. With the absolute path, the
+sequence for every launch of a quarantined ad-hoc-signed application is plain:
+
+    syspolicyd  Adding Gatekeeper denial breadcrumb (open)
+    syspolicyd  Prompt shown (6, 0), waiting for response: ... (bundle_id: org.prism.srm)
+    syspolicyd  Terminating process due to Gatekeeper rejection: <pid>
+    kernel (AppleSystemPolicy)  ASP: Security policy would not allow process: <pid>, .../PRISM
+
+So the process is not wedged and nothing is stuck. The kernel holds the exec, syspolicyd puts a
+dialog on the screen and **waits for the person to answer it**, and when the answer is no, or none
+comes, the process is terminated. The state measured in 4.2 -- one thread, 32 KB resident, dyld
+never reaching its first instruction -- is simply what a process looks like while it is parked on
+that dialog. "Stuck, not slow" in 4.3 was right about the symptom and wrong about the cause: it
+sat for 22 minutes because the dialog sat unanswered for 22 minutes.
+
+Why the dialog went unanswered is now also clear. It is drawn by `CoreServicesUIAgent`, and this
+Mac has two people logged in at once, so a prompt is easy to miss. It is a 282-point panel that
+on the first refusal offers only two buttons:
+
+> **"PRISM" Açılmadı** — Apple, "PRISM" öğesinin Mac'inize zarar verebilecek veya gizliliğinizi
+> ihlal edebilecek bir kötü amaçlı yazılım içermediğini doğrulayamadı.
+> [ Çöp Sepeti'ne Taşı ] [ Bitti ]
+
+There is no way to open it from that panel, which matches what the person reported on 2026-11-30
+and matches what ADR-0020 and the README describe. After System Settings > Privacy & Security >
+"Yine de Aç" is pressed, the next launch brings a three-button panel instead:
+
+> **"PRISM" açılsın mı?** — Apple, bunun Mac'inize zarar verebilecek ... doğrulayamıyor.
+> Güvenilir bir kaynaktan geldiğinden emin olmadığınız sürece bunu açmayın.
+> [ Çöp Sepeti'ne Taşı ] [ Yine de Aç ] [ Bitti ]
+
+That middle button is the whole remaining test, and it could not be pressed from this session: the
+panel belongs to `CoreServicesUIAgent`, which the desktop-control tooling will not let a click
+reach and which cannot be added to its allowed applications. Writing a synthetic clicker to get
+around that check was rejected as defeating a safety control, so the last step is left to a person.
+
+What this changes in the record:
+
+* There is **no machine fault**. Sections 4.2 to 4.4 describe an ordinary Gatekeeper refusal, not
+  a broken Mac and not a quirk of macOS 26.6.2. The earlier wording was too strong.
+* PRISM is exonerated as before, and for a better reason: it is refused because it is ad-hoc
+  signed, exactly as ADR-0020 predicts, and the notarized control of 4.4 is approved silently
+  because it is notarized.
+* The ADR and the README are right about what the dialogs look like. What is still unproven is
+  only the last click: that pressing "Yine de Aç" on that three-button panel does open PRISM.
+* A restart would prove nothing about this. The material at `~/prism-mac/gatekeeper-retest` is
+  still never-launched; what it needs is a person at the keyboard, not a reboot.
+
 ## 5. The desktop checks
 
 Run on a fresh `unzip` of the release archive at `~/prism-mac/r4/PRISM/PRISM.app`, with the
