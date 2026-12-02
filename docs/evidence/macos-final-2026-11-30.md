@@ -318,6 +318,44 @@ ever opening it, which ends translocation, and only then using Control-click > O
 2026-11-30 the person did move a copy to the Desktop, but that copy had already been refused once
 while quarantined, and such a copy stays refused. A notarized build would avoid all of it.
 
+### 4.7 Closed on 2026-12-02: the flow does work, once translocation is out of the way
+
+The missing step was found by testing what ends App Translocation.
+
+**A shell `mv` does not.** A never-launched, quarantined copy was moved to a new path with `mv`
+and launched: `mount` still showed it running from
+`/private/var/folders/.../AppTranslocation/...`. Translocation is cleared by the record
+LaunchServices keeps of the person moving the bundle themselves, not by the path changing.
+
+**A move in Finder does.** The same copy, dragged in Finder from its unpacked folder to the
+Desktop before it had ever been opened: no translocation mount on the next launch, and the
+quarantine attribute went from `0083;…;Safari;` to **`0183;…;Safari;`** -- it gained the approval
+bit that every earlier copy lacked.
+
+**And then the flow completes.** With that copy, System Settings > Privacy & Security >
+"Yine de Aç" was pressed, and PRISM started:
+
+    21:14:01  PRISM started on Java 25.0.5 (Eclipse Adoptium), JavaFX 25.0.4+2.
+    21:14:01  Detected system: macOS (os.name=Mac OS X, os.version=26.6.2, os.arch=aarch64).
+    21:14:02  Monitoring started: system metrics every 1 s.
+    21:14:02  Process monitoring started: every 2 s, 8 logical processors.
+
+That is the Gatekeeper first-open flow of ADR-0020, finally exercised end to end on this Mac, on
+the release archive's own bytes. It had failed every earlier time for one of two reasons, both
+now understood: the bundle was still translocated, or it had already been refused once while
+quarantined and such a copy stays refused.
+
+Two caveats, recorded rather than smoothed over. Later launches of the same approved bundle
+parked again with no dialog visible to this session; with two people logged in at once on this
+Mac, a prompt is easily presented on a console session nobody is watching, which is also the best
+explanation for the 22-minute wait in 4.3. And `spctl` still answers `rejected`, which is correct
+and expected: it reports the policy, not the person's override.
+
+So the order that matters, and that the README now gives, is: unpack, **move the application out
+of the unpacked folder in Finder before opening it even once**, then approve it. Clearing the
+attribute first with `xattr -dr com.apple.quarantine` remains the route that needs no dialog at
+all and worked every single time it was tried.
+
 ## 5. The desktop checks
 
 Run on a fresh `unzip` of the release archive at `~/prism-mac/r4/PRISM/PRISM.app`, with the
@@ -402,7 +440,11 @@ what ADR-0011 describes. Both behaviours were seen in the same session, so the d
 design and not a gap. Worth adding to the verifier, since nothing automated covers it.
 
 **9.** Full screen rescales the whole layout correctly on Settings, Limits and OOM Guard alike,
-with nothing clipped. Cmd+Q quit cleanly: "Shutdown started" and "Shutdown complete: monitoring
+with nothing clipped. The smallest size is enforced in code rather than left to the window
+manager: `MainWindow` binds `MIN_WIDTH 720` and `MIN_HEIGHT 480` onto the stage through
+`MinimumWindowSize`, against a default of 1100 x 700. Dragging the window's edge down to that
+limit could not be exercised here, because the screen-control tool refuses to click a window
+border. Cmd+Q quit cleanly: "Shutdown started" and "Shutdown complete: monitoring
 and its executors are stopped" 24 ms apart, the journal folder emptied, and the settings file
 written.
 
