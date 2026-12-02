@@ -1,7 +1,8 @@
 # 0017. The Windows application image, its launchers and what guards them
 
-- Status: **Proposed** (milestone 13). Decisions K1, K5, K6 and K11 of the product owner are recorded in
-  [evidence/m13-decisions.md](../evidence/m13-decisions.md); the acceptance of the milestone is still open.
+- Status: **Accepted** (2026-12-02, by the product owner), after `verify-image.ps1` accepted the 1.0.0 image in a
+  clean Windows Sandbox: [evidence/release-1.0.0-2026-11-30.md](../evidence/release-1.0.0-2026-11-30.md). Decisions
+  K1, K5, K6 and K11 of the product owner are recorded in [evidence/m13-decisions.md](../evidence/m13-decisions.md).
 - Date: 2026-11-07
 
 ## Context

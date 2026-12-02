@@ -1,7 +1,10 @@
 # 0020. The macOS application image
 
-- Status: **Proposed** (the team accepts it after review), after `verify-image.sh` passed on a macOS
-  26.6.2 Apple Silicon desktop: [evidence/macos-image-2026-11-29.md](../evidence/macos-image-2026-11-29.md).
+- Status: **Accepted** (2026-12-02, by the product owner), after `verify-image.sh` accepted the 1.0.0 archive on a
+  macOS 26.6.2 Apple Silicon desktop and the first-open flow was followed to its end:
+  [evidence/release-1.0.0-2026-11-30.md](../evidence/release-1.0.0-2026-11-30.md),
+  [evidence/macos-final-2026-11-30.md](../evidence/macos-final-2026-11-30.md). First proposed on
+  [evidence/macos-image-2026-11-29.md](../evidence/macos-image-2026-11-29.md).
 - Date: 2026-11-29
 
 ## Context
