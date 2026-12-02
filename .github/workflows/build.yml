@@ -99,11 +99,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       # The JDK packaging/macos/verified-jdk.txt names, exactly: PackageImage refuses any other.
-      # "25.0.5" alone would also match the 25.0.5.1 respin (semver 25.0.5+100000002).
+      # "25.0.5" alone would also match the 25.0.5.1 respin (semver 25.0.5+100000002.0.LTS), and
+      # setup-java matches the build part exactly as Adoptium lists it.
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "25.0.5+8"
+          java-version: "25.0.5+8.0.LTS"
           cache: maven
       # The tests are compiled because PackageImage packs ImageProbe for verify-image.sh.
       - name: Build the macOS application image and its zip
