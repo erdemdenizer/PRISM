@@ -21,7 +21,7 @@ The current release is **PRISM 1.0.0**: [github.com/erdemdenizer/PRISM/releases/
 |---|---|---|
 | Windows 10/11, x64 | `prism-1.0.0-windows-x64.zip` | Unzip, open the `PRISM` folder, run `PRISM.exe`. The build is not code-signed, so SmartScreen may warn the first time: **More info → Run anyway**. |
 | Linux, x64 | `prism-1.0.0-linux-x64.tar.gz` | `tar -xzf prism-1.0.0-linux-x64.tar.gz`, then run `PRISM/bin/PRISM`. |
-| macOS 11 or later, Apple Silicon | `PRISM-1.0.0-macos-arm64.zip` | Unzip, run `PRISM/PRISM.app`. It is not notarized, so macOS refuses the first double-click; open it once through **System Settings → Privacy & Security → Open Anyway** ([details](packaging/macos/README.txt)). Never turn Gatekeeper off. |
+| macOS 11 or later, Apple Silicon | `PRISM-1.0.0-macos-arm64.zip` | Unzip. It is not notarized, so the first open takes one of two routes ([details](packaging/macos/README.txt)): in **Finder**, drag `PRISM.app` out of the unzipped folder (for example into Applications) **before opening it**, double-click it, press Done, then **System Settings → Privacy & Security → Open Anyway**; or, before the first open, run `xattr -dr com.apple.quarantine PRISM.app`. Never turn Gatekeeper off. |
 
 Each archive has a `.sha256` file beside it on the release page. `prism-demo`, a controllable workload to try limits on, is in the same folder as PRISM (`prism-demo.exe`, `bin/prism-demo`, `PRISM.app/Contents/MacOS/prism-demo`). Ordinary monitoring needs no administrator or root rights.
 
@@ -33,6 +33,7 @@ What each system offers differs where the operating system differs; the **Settin
 | CPU limit | native (Job Object) | native (systemd scope, with consent) or emulated | emulated |
 | Memory limit | native (Job Object) | native (systemd scope, with consent) | not offered |
 | OOM Guard | monitors, warns, acts | monitors, warns, acts | monitors and warns |
+| Processes listed | all | all | the current user's: the monitoring library lists only processes whose details an unprivileged program can read; the Overview still counts all |
 
 ---
 
