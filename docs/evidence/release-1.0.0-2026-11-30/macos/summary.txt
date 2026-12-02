@@ -1,0 +1,3 @@
+image: PRISM-1.0.0-macos-arm64.zip
+PASS 53, FAIL 0, NOT TESTED 0
+verdict: ACCEPTED

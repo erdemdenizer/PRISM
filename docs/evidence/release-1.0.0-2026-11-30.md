@@ -1,8 +1,9 @@
-# Release 1.0.0: Windows and Linux images, 2026-11-30
+# Release 1.0.0: Windows, Linux and macOS images, 2026-11-30
 
-The verification of the Windows and Linux files of PRISM 1.0.0, the final release. The macOS file is built and
-verified on a Mac in a separate round and recorded on its own. Raw results: [release-1.0.0-2026-11-30/](release-1.0.0-2026-11-30/)
-(`windows/` and `linux/`, each `results.tsv` and `summary.txt`; the VM user's home folder is written as `~`).
+The verification of the three files of PRISM 1.0.0, the final release. The macOS desktop checks and the Gatekeeper
+first-open flow are recorded in `macos-final-2026-11-30.md`; the macOS file itself was rebuilt on 2026-12-02 (below).
+Raw results: [release-1.0.0-2026-11-30/](release-1.0.0-2026-11-30/) (`windows/`, `linux/` and `macos/`, each
+`results.tsv` and `summary.txt`; home folders are written as `~`).
 
 ## What changed before this release
 
@@ -72,10 +73,21 @@ The window-close scenario was closed with a click on the window's close button t
 Alt+F4 through the synthetic keyboard did not reach the window, which had no focus. The same image of `1729b8f` had been
 accepted the same way before the focus-ring fix.
 
+## macOS: `PRISM-1.0.0-macos-arm64.zip` (round 3, 2026-12-02)
+
+Round 2 (`macos-final-2026-11-30.md`) found and fixed the AppleDouble defect and the first-open order, but its archive
+carried the README written before that order was known. Round 3 rebuilt the archive from the release commit.
+
+| Fact | Value |
+|---|---|
+| Built from | `72bfc87` on an Apple M2, macOS 26.6.2 (25G83), Temurin 25.0.5 |
+| Command | `./mvnw -B -ntp -Ppackage-image-macos -DskipTests package` |
+| Archive | 50,403,943 bytes, SHA-256 `ea76b33079d6981fd5f0137540aac9059e1ca5758dd709c0f873dc4fe98a281b` |
+| Contents, checked again on Windows | 0 AppleDouble entries; `PRISM/README.txt` gives the Finder-move route; `PRISM.icns` is byte for byte `packaging/icons/prism.icns` |
+| Verdict | **ACCEPTED**: PASS 53, FAIL 0, NOT TESTED 0, including the Finder-style unpack (signature intact, no AppleDouble files) and the controlled shutdown on Cmd+Q (exit 0) |
+
 ## Not covered here
 
-- macOS: round 2 on the Mac builds and verifies `PRISM-1.0.0-macos-arm64.zip` and carries out the desktop checks round 1
-  could not drive.
 - Windows on ARM64 (DEL-2), Linux on other distributions and desktops than Ubuntu 24.04 GNOME, X11 sessions, KDE.
 - The archives are not code-signed (Windows SmartScreen may warn) and the macOS one is not notarized (ADR-0017,
   ADR-0020).
