@@ -123,7 +123,7 @@ verify it: the verification needs a logged-in desktop, which a hosted runner has
 - macOS gets a package that runs without a JDK, built and checked the same way as the other two.
 - A user has to do something deliberate to open it the first time, and the README says exactly what. That is
   the price of having no Developer ID, and it is stated rather than worked around. See the amendment of
-  2026-11-30: what that something is changed, and the Control-click route is not verified.
+  2026-11-30 and 2026-12-02: what that something is changed, and the Control-click route is not offered.
 - What the script does not check, a person has to: the window's pages on the screen, the process actions
   through the window, and a start by double-click from Finder.
 - `PackageImage` now shells out to `/usr/libexec/PlistBuddy`, `/usr/bin/codesign` and `/usr/bin/ditto`. All
@@ -132,7 +132,7 @@ verify it: the verification needs a logged-in desktop, which a hosted runner has
 - Not covered: an Intel Mac (the archive names the architecture, and nothing is cross-built); a macOS older
   than 26; and the `.dmg` and notarization above.
 
-## Amendment, 2026-11-30: the first-open flow is not verified, and the archive needed a fix
+## Amendment, 2026-11-30: the archive needed a fix, and the first-open flow was not yet verified
 
 Validating the 1.0.0 release on a borrowed Mac (macOS 26.6.2, Apple M2) changed two things above.
 
@@ -156,3 +156,16 @@ Until the flow is retested after a restart of that Mac, or on another Mac, the p
 about Control-click > Open and System Settings > Open Anyway states what Apple documents, not what
 this project has observed. Everything else in this ADR was verified on that Mac:
 `docs/evidence/macos-final-2026-11-30.md`.
+
+## Amendment, 2026-12-02: the first-open flow works, in one order
+
+Followed to its end on the same Mac, the flow was found to depend on App Translocation. Until a person moves
+the bundle in Finder, macOS runs a quarantined application from a read-only mirror that keeps the quarantine
+attribute, so an approval given in System Settings never covers the copy that runs, and a copy refused once
+while quarantined stays refused. A move in Finder before the first open ends it (a terminal `mv` does not);
+with that, System Settings > Privacy & Security > Open Anyway started PRISM from the release archive's own bytes.
+Clearing the attribute before the first open, `xattr -dr com.apple.quarantine PRISM.app`, needs no dialog and
+worked every time. `packaging/macos/README.txt` gives both, the Finder route as numbered steps; the Control-click
+route is not offered, because it was not seen to work. A notarized build would need none of this: a notarized
+application with the same quarantine attribute opened on a double-click on that Mac. The record is
+`docs/evidence/macos-final-2026-11-30.md`, sections 4.4 to 4.7.
