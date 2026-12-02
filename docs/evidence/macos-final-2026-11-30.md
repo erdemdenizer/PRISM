@@ -182,6 +182,47 @@ second Mac. **Until that retest, the Gatekeeper first-open flow of ADR-0020 is u
 `packaging/macos/README.txt` has been corrected to say what is certain rather than what was
 assumed.
 
+### 4.4 Followed up on 2026-12-02: it is the unidentified-developer branch, not quarantine
+
+The Mac was not restarted after all; it is the same boot, up 5 days and 17 hours, with two days of
+ordinary use in between. That is useful on its own, and it narrows the question further.
+
+**The wedge is not a short-lived stuck service.** The same control that wedged on 2026-11-30, a
+freshly built eight-line ad-hoc-signed application with the quarantine attribute, wedged again on
+2026-12-02 in exactly the same way: 1 thread, 32 KB RSS, marker file never written. Two days of
+normal use did not clear it.
+
+**Gatekeeper is in its ordinary state.** `spctl --status` reports "assessments enabled" and
+"developer id enabled", so it is not set to App Store applications only. The Mac is not enrolled
+in MDM (`profiles status -type enrollment`: "Enrolled via DEP: No", "MDM enrollment: No"). It does
+carry two user configuration profiles, one of them `com.apple.ManagedSettings`, which is Screen
+Time. That is recorded as an observation; it was not shown to be the cause.
+
+**A notarized application downloads and opens normally here.** A third-party Developer ID
+application already on the Mac, which `spctl` accepts as "Notarized Developer ID", was copied and
+given the same quarantine attribute as a Safari download. It started normally, 6 threads and
+about 70 MB resident, with the attribute and again without it.
+
+| application | signature | quarantine | threads | RSS | result |
+|---|---|---|---|---|---|
+| third-party Developer ID | notarized | present | 6 | 69,712 KB | started |
+| the same one | notarized | absent | 6 | 76,032 KB | started |
+| eight-line probe | ad-hoc | present | 1 | 32 KB | wedged |
+| the same probe | ad-hoc | absent | - | - | ran and printed |
+
+So the wedge needs **both** the quarantine attribute **and** a signature Gatekeeper will not
+accept. It is the unidentified-developer approval branch that does not complete on this Mac, not
+quarantine as such, and nothing about PRISM: PRISM is simply the ad-hoc-signed application that
+ran into it.
+
+What follows for the release. A notarized build would open on a double-click even on this Mac.
+ADR-0020 already lists notarization as "the only thing that makes a double-click work without the
+Control-click step" and rejects it only because the team has no paid Developer ID; this is local
+evidence for that line. What is still **not** settled is whether an ordinary Mac lets a person
+approve an ad-hoc-signed application through Control-click > Open or Open Anyway. That needs a
+restart of this Mac or a second Mac. The material is ready and never launched at
+`~/prism-mac/gatekeeper-retest`, with instructions in `~/prism-mac/RESTART-TEST.md`.
+
 ## 5. The desktop checks
 
 Run on a fresh `unzip` of the release archive at `~/prism-mac/r4/PRISM/PRISM.app`, with the
@@ -310,10 +351,11 @@ was not reproduced in this round. Recorded so it is not lost; it is inside JavaF
 
 ## 7. What this round does not cover
 
-- **The Gatekeeper first-open flow of ADR-0020 is unverified.** Section 4.3 says why: this Mac
-  wedges every quarantined ad-hoc-signed application, an 8-line probe included, so the flow could
-  not be exercised. It must be retested after a restart of that Mac, or on another Mac, before
-  1.0.0 is called done on macOS.
+- **The Gatekeeper first-open flow of ADR-0020 is unverified.** Sections 4.3 and 4.4 say why: on
+  this Mac the unidentified-developer approval branch does not complete, so an ad-hoc-signed
+  application cannot be approved by hand, while a notarized one opens normally. The flow could
+  not be exercised and must be retested after a restart of this Mac, or on another Mac, before
+  1.0.0 is called done on macOS. A notarized build would not depend on it at all.
 - Dragging a window edge to resize was not tested; the screen-control tool in use refuses to click
   a window border. Full screen exercises the same layout code harder.
 - Refusal on a process belonging to another user: not possible on macOS, see 6.1.

@@ -26,7 +26,10 @@ Both were tried on macOS 26.6.2 on 2026-11-30 and neither opened the application
 showed its ordinary "cannot verify" dialog, Open Anyway was offered and pressed, and the result
 was a PRISM icon in the Dock with no window and no error. That Mac behaved the same way with an
 eight-line test application that was ad-hoc signed and quarantined, so it is not something about
-PRISM; whether it is that machine or that version of macOS is not established. The evidence is in
+PRISM; whether it is that machine or that version of macOS is not established. On 2026-12-02 the
+same Mac was checked again: a notarized application given the same quarantine attribute opened
+normally there, so what fails is the approval of an application Gatekeeper will not accept, and a
+notarized build of PRISM would need none of this. The evidence is in
 docs/evidence/macos-final-2026-11-30.md.
 
 The demo workload
