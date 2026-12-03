@@ -154,5 +154,9 @@ The design is described in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), the dec
   </tr>
 </table>
 
+What each member built, stage by stage, is in [docs/TEAM_TASKS.md](docs/TEAM_TASKS.md); the part of
+[enessen0](https://github.com/enessen0) (interface, safety rules, shell) is described in
+[docs/ENES_CONTRIBUTIONS.md](docs/ENES_CONTRIBUTIONS.md).
+
 PRISM uses [OSHI](https://github.com/oshi/oshi), [JNA](https://github.com/java-native-access/jna) and
 [OpenJFX](https://openjfx.io); their licenses are in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
