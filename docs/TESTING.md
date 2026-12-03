@@ -642,7 +642,7 @@ driver sends Alt+F4); that is the controlled shutdown (LIFE-1), which SIGTERM do
 
 ```
 ./mvnw -Ppackage-image-macos -DskipTests package
-target/package/verification/verify-image.sh target/package/PRISM-<version>-macos-<arch>.zip <results folder>
+target/package/verification/verify-image.sh target/package/prism-<version>-macos-<arch>.zip <results folder>
 ```
 
 Run the second line as an ordinary user logged in at the Mac's own desktop, with no Java needed on the path; the probe

@@ -26,8 +26,9 @@ not signed with a Developer ID and notarized. The team has no Apple Developer ID
 
 - the bundle `stage/PRISM/PRISM.app`, with the launchers `Contents/MacOS/PRISM` and
   `Contents/MacOS/prism-demo`, the application in `Contents/app` and the runtime in `Contents/runtime`;
-- `PRISM-<version>-macos-<arch>.zip` of the folder that holds the bundle and `README.txt`, with its
-  SHA-256 beside it. The zip is made with `ditto -c -k --keepParent`, which keeps the bundle's symbolic
+- `prism-<version>-macos-<arch>.zip` of the folder that holds the bundle and `README.txt`, with its
+  SHA-256 beside it. The name is lowercase like the Windows and Linux archives since 2026-12-03; 1.0.0
+  was built as `PRISM-…`, and its release asset was renamed without changing its content. The zip is made with `ditto -c -k --keepParent`, which keeps the bundle's symbolic
   links, execute bits and extended attributes; a plain zip loses them and with them the signature;
 - `verification/` with `verify-image.sh`, `window-id.swift` and `image-probe.jar`, never part of the archive.
 

@@ -1,183 +1,158 @@
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="packaging/icons/prism-logotype-dark.svg">
-    <img src="packaging/icons/prism-logotype.svg" width="300" alt="PRISM">
-  </picture>
-</p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/logotype-dark.svg">
+  <img src="docs/images/readme/logotype.svg" height="98" alt="PRISM: Process &amp; Resource Interactive System Manager">
+</picture>
 
-# PRISM — Process & Resource Interactive System Manager
+See what your computer is running, and take control of it.<br>
+A desktop system monitor and process manager for Windows, Linux and macOS.
 
-PRISM is a cross-platform desktop process monitor and system resource manager developed for an Operating Systems course by **Team Prism** ([erdemdenizer](https://github.com/erdemdenizer), [erencatal](https://github.com/erencatal), [enessen0](https://github.com/enessen0)).
+**[Download 1.0.0](https://github.com/prism-srm/PRISM/releases/latest)** &nbsp;·&nbsp;
+[Features](#what-it-does) &nbsp;·&nbsp; [Platform support](#platform-support) &nbsp;·&nbsp;
+[Build from source](#build-from-source) &nbsp;·&nbsp; [Architecture](docs/ARCHITECTURE.md)
 
-Built in Java 25 and JavaFX 25, PRISM demonstrates core operating-system mechanisms honestly: processes, threads, scheduling priority, process identity, thread-safe concurrency, native Win32/POSIX system calls, resource limits, and safety boundaries.
+<br>
 
----
+<img src="docs/images/readme/tour-dark.gif" width="100%" alt="A short tour of PRISM: Overview, Processes, Performance, Limits, OOM Guard, Logs and Settings">
+
+<sub><i>PRISM 1.0.0 on Windows 11: a quick pass through every page.</i></sub>
+
+PRISM shows CPU, memory, disks, network and every running process, live, and lets you act on what you see:
+end or suspend a process, change its priority, cap its CPU or memory, and let OOM Guard step in before the
+machine runs out of memory. Ordinary monitoring needs no administrator or root rights.
+
+It is the Operating Systems course project of Team Prism, written in Java 25 and JavaFX.
 
 ## Download
 
-The current release is **PRISM 1.0.0**: [github.com/erdemdenizer/PRISM/releases/tag/v1.0.0](https://github.com/erdemdenizer/PRISM/releases/tag/v1.0.0). Each file carries its own Java runtime, so no Java installation is needed.
-
-| System | File | How to start |
+| System | File | To start |
 |---|---|---|
-| Windows 11 or 10, x64 (verified on Windows 11; Windows 10 not tested) | `prism-1.0.0-windows-x64.zip` | Unzip, open the `PRISM` folder, run `PRISM.exe`. The build is not code-signed, so SmartScreen may warn the first time: **More info → Run anyway**. |
-| Linux, x64 (verified on Ubuntu 24.04) | `prism-1.0.0-linux-x64.tar.gz` | `tar -xzf prism-1.0.0-linux-x64.tar.gz`, then run `PRISM/bin/PRISM`. |
-| macOS 11 or later, Apple Silicon (verified on macOS 26) | `PRISM-1.0.0-macos-arm64.zip` | Unzip. It is not notarized, so the first open takes one of two routes ([details](packaging/macos/README.txt)): in **Finder**, drag `PRISM.app` out of the unzipped folder (for example into Applications) **before opening it**, double-click it, press Done, then **System Settings → Privacy & Security → Open Anyway**; or, before the first open, run `xattr -dr com.apple.quarantine PRISM.app`. Never turn Gatekeeper off. |
+| **Windows** 10 / 11, x64 | [prism-1.0.0-windows-x64.zip](https://github.com/prism-srm/PRISM/releases/download/v1.0.0/prism-1.0.0-windows-x64.zip) | Unzip and run `PRISM.exe` |
+| **Linux** x64 | [prism-1.0.0-linux-x64.tar.gz](https://github.com/prism-srm/PRISM/releases/download/v1.0.0/prism-1.0.0-linux-x64.tar.gz) | `tar -xzf` it and run `PRISM/bin/PRISM` |
+| **macOS** 11+, Apple Silicon | [prism-1.0.0-macos-arm64.zip](https://github.com/prism-srm/PRISM/releases/download/v1.0.0/prism-1.0.0-macos-arm64.zip) | Unzip; see the first open below |
 
-Each archive has a `.sha256` file beside it on the release page. `prism-demo`, a controllable workload to try limits on, is in the same folder as PRISM (`prism-demo.exe`, `bin/prism-demo`, `PRISM.app/Contents/MacOS/prism-demo`). Ordinary monitoring needs no administrator or root rights.
+Each download carries its own Java runtime: there is nothing else to install. Verified on Windows 11,
+Ubuntu 24.04 and macOS 26; SHA-256 checksums are on the [release page](https://github.com/prism-srm/PRISM/releases/tag/v1.0.0).
 
-What each system offers differs where the operating system differs; the **Settings** page lists it for the system PRISM runs on:
+> [!NOTE]
+> The builds are not code-signed. On Windows, SmartScreen may warn the first time: choose **More info → Run anyway**.
+
+<details>
+<summary><b>Opening PRISM on macOS the first time</b></summary>
+
+<br>
+
+PRISM is not notarized, so macOS asks once. Either:
+
+1. In **Finder**, drag `PRISM.app` out of the unzipped folder, for example into Applications, **before opening it**.
+2. Double-click it and press **Done** when macOS says it cannot verify the app.
+3. Open **System Settings → Privacy & Security** and press **Open Anyway**.
+
+Or, before the first open, run `xattr -dr com.apple.quarantine PRISM.app` in Terminal. Never turn Gatekeeper off.
+The details are in [packaging/macos/README.txt](packaging/macos/README.txt).
+
+</details>
+
+## What it does
+
+- **Live system view.** CPU, memory, disk and network over the last 60 seconds, with every logical processor,
+  disk and network interface on the Performance page.
+- **Every process, searchable.** CPU, memory, I/O, threads, priority, user and state, refreshed every two seconds;
+  the path and command line of the selected one.
+- **Process control.** End task, Force kill, Suspend, Resume and Priority. PRISM will not act on itself or on
+  critical system processes, and when the system refuses, it says so in plain words.
+- **Resource limits.** Cap a process's CPU or memory: Job Objects on Windows, systemd scopes on Linux, and a
+  duty-cycle limiter where the system offers no native cap.
+- **OOM Guard.** Watches memory pressure and can lower the priority of, suspend or end the processes you hand it,
+  before the system runs out of memory.
+- **Safe after a crash.** A journal records every process PRISM suspends, so if PRISM itself is killed, they are
+  resumed the next time it starts.
+
+<table>
+  <tr>
+    <td width="50%">
+      <img src="docs/images/readme/overview-dark.png" alt="The Overview page with CPU, memory, disk and network graphs of the last 60 seconds">
+      <p align="center"><sub><i><b>Overview</b>: the whole machine at a glance</i></sub></p>
+    </td>
+    <td width="50%">
+      <img src="docs/images/readme/processes-dark.png" alt="The Processes page with the details of the selected process">
+      <p align="center"><sub><i><b>Processes</b>: every process, its details and its controls</i></sub></p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <img src="docs/images/readme/performance-dark.png" alt="The Performance page with a graph for every logical processor">
+      <p align="center"><sub><i><b>Performance</b>: every processor, disk and interface</i></sub></p>
+    </td>
+    <td width="50%">
+      <img src="docs/images/readme/limits-dark.png" alt="The Limits page with a process held at a CPU limit">
+      <p align="center"><sub><i><b>Limits</b>: CPU and memory caps per process</i></sub></p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <img src="docs/images/readme/oomguard-dark.png" alt="The OOM Guard page with memory pressure and the managed processes">
+      <p align="center"><sub><i><b>OOM Guard</b>: acts before memory runs out</i></sub></p>
+    </td>
+    <td width="50%">
+      <img src="docs/images/readme/settings-dark.png" alt="The Settings page with what this system offers and how">
+      <p align="center"><sub><i><b>Settings</b>: what this system offers, and how</i></sub></p>
+    </td>
+  </tr>
+</table>
+
+## Platform support
+
+Each system offers different tools, and PRISM uses the documented one on each. Where a system has none, PRISM
+says so rather than pretend; the **Settings** page lists what is available on the machine it runs on.
 
 | | Windows | Linux | macOS |
-|---|---|---|---|
-| Monitoring, processes, End task, Force kill, Suspend, Resume, Priority | yes | yes | yes |
-| CPU limit | native (Job Object) | native (systemd scope, with consent) or emulated | emulated |
-| Memory limit | native (Job Object) | native (systemd scope, with consent) | not offered |
-| OOM Guard | monitors, warns, acts | monitors, warns, acts | monitors and warns |
-| Processes listed | all | all | the current user's: the monitoring library lists only processes whose details an unprivileged program can read; the Overview still counts all |
+|---|:---:|:---:|:---:|
+| Monitoring and process control | ✓ | ✓ | ✓ |
+| CPU limit | Job Object | systemd scope, or emulated | emulated |
+| Memory limit | Job Object | systemd scope | – |
+| OOM Guard | watches and acts | watches and acts | watches and warns |
 
----
+On macOS the process list holds only your own processes. Every known limit is listed in the
+[release notes](https://github.com/prism-srm/PRISM/releases/tag/v1.0.0).
 
-## What PRISM Does
+<details>
+<summary><b>Try it with the demo workload</b></summary>
 
-### 1. Real-Time Resource Telemetry (Overview & Performance)
-- **Overview Page:** Total CPU load, physical/virtual memory utilization, read/write rates for all attached storage devices, receive/send throughput across network interfaces, and system uptime.
-- **Performance Page:** Micro-telemetry per logical processor (grid view), comprehensive device metrics, and bounded 60-second time-series history graphs drawn directly to high-efficiency JavaFX `Canvas` surfaces.
+<br>
 
-### 2. Deep Process Discovery & Identity Model (Processes)
-- **Process Table:** Lists all visible operating system processes, updated every 2 seconds without UI freeze or jitter.
-- **Strict Process Identity:** Eliminates the classic OS anomaly of PID reuse by tracking each process via an immutable `(PID, StartTime)` tuple.
-- **On-Demand Resolution:** Executable path, command line, user ownership, and thread counts are fetched asynchronously via a dedicated worker queue to protect the UI render loop.
+Every download includes `prism-demo`, a bounded workload made to be limited and controlled safely:
 
-### 3. Interactive Process Control & Safety Policy Engine (Checkpoint 2 — Presentation 2)
-- **Interactive Control Actions:** Direct control of selected processes via toolbar buttons and context menus:
-  - **End Task:** Graceful termination request (`WM_CLOSE` to top-level window on Windows, `SIGTERM` through pidfd on Linux).
-  - **Force Kill:** Immediate termination (`TerminateProcess` / `ProcessHandle.destroyForcibly` / `SIGKILL`).
-  - **Suspend / Resume:** Per-thread native suspension walk (`OpenThread`, `SuspendThread`, `ResumeThread` on Windows, `SIGSTOP`/`SIGCONT` on POSIX).
-  - **Priority Adjustment:** Fine-grained priority class modifications across 5 supported levels (Idle, Below Normal, Normal, Above Normal, High).
-- **Safety Policy Guard (`ProtectionRules`):** An application-level security and stability layer that strictly blocks:
-  - Actions targeting PRISM itself (preventing accidental self-termination).
-  - Actions targeting system-critical OS processes (`smss.exe`, `csrss.exe`, `wininit.exe`, `lsass.exe`, etc.).
-  - Actions on processes owned by another user without elevated permissions.
-- **Capability-Driven UI:** UI controls dynamically adapt to what the underlying operating system natively supports (`NATIVE_HARD`, `NATIVE_SOFT`, or `UNAVAILABLE`), providing explicit user feedback when actions cannot be performed.
-- **Activity Logging (Logs Page):** Comprehensive audit trail logging every control command, caller identity, and raw operating-system response code (`SUCCESS`, `ACCESS_DENIED`, `PROCESS_NOT_FOUND`, etc.).
-
-### 4. Resource Limits & OOM Guard (Checkpoint 2 — Presentation 2)
-- **Windows Job Object Limits:** Native job objects enforce hard CPU percentage caps and memory commit limits on managed processes.
-- **Emulated Limiting Fallback:** Adaptive duty-cycle suspension loops provide best-effort CPU limiting where native limits are unsupported.
-- **Crash-Resilient Journaling:** Persistent append-only journal restores suspended processes and reclaims abandoned limits after system or application crashes.
-- **OOM Guard:** Real-time memory pressure monitoring and warning system.
-
-### 5. Theme & Visual System (Checkpoint 2 — Presentation 2)
-- **Automatic System Theming:** `ThemeController` dynamically synchronizes with Windows light/dark system preferences and high-contrast modes.
-- **Bundled Typography:** IBM Plex Sans (Regular, Medium, SemiBold) packaged locally for pixel-perfect cross-platform consistency.
-- **Scalable Iconography:** Vector and canvas-rendered icons with full support for accent tints and title bar integration.
-
----
-
-## Getting Started
-
-### Prerequisites
-
-- **JDK 25** (Eclipse Temurin 25 LTS recommended)
-- `JAVA_HOME` environment variable pointing to your JDK 25 installation (enforced by Maven Enforcer).
-
-### Compile and Run
-
-#### Windows (PowerShell)
-
-```powershell
-# Set Java 25 environment
-$env:JAVA_HOME = 'C:\path\to\jdk-25'
-
-# Compile with warnings as errors
-.\mvnw.cmd -q compile
-
-# Run full quality gate (2,600+ tests, Spotless, SpotBugs, JaCoCo)
-.\mvnw.cmd verify
-
-# Start the application
-.\mvnw.cmd javafx:run
+```
+prism-demo --cpu 40 --memory 256MiB --duration 5m
 ```
 
-#### Linux & macOS (Bash)
+Find `prism-demo` on the Processes page, right-click it and choose **Manage**, then set a CPU limit on the Limits
+page and watch its CPU drop to the cap. It exits by itself when its time is up.
+
+</details>
+
+## Build from source
+
+You need JDK 25 (Eclipse Temurin). The Maven wrapper is included.
 
 ```bash
-# Set Java 25 environment
-export JAVA_HOME=/path/to/jdk-25
-
-# Compile
-./mvnw -q compile
-
-# Verify
-./mvnw verify
-
-# Start the application
-./mvnw javafx:run
+./mvnw javafx:run                           # start PRISM
+./mvnw verify                               # the full gate: about 2,600 tests, SpotBugs, Spotless, JaCoCo
+./mvnw -Ppackage-image -DskipTests package  # the Windows app image, in target/package
 ```
 
----
+The design is described in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), the decisions behind it in
+[docs/adr](docs/adr), and how it is tested in [docs/TESTING.md](docs/TESTING.md).
 
-## Demonstrations & Probes
+## Team Prism
 
-### Live Interactive Demo (`prism.srm.demo`)
+<table>
+  <tr>
+    <td align="center" valign="top" width="33%"><a href="https://github.com/erdemdenizer"><img src="https://github.com/erdemdenizer.png?size=120" width="72" alt=""><br><b>erdemdenizer</b></a><br><sub>Architecture, monitoring, limits, OOM Guard, packaging</sub></td>
+    <td align="center" valign="top" width="33%"><a href="https://github.com/erencatal"><img src="https://github.com/erencatal.png?size=120" width="72" alt=""><br><b>erencatal</b></a><br><sub>Processes, process identity, native control</sub></td>
+    <td align="center" valign="top" width="33%"><a href="https://github.com/enessen0"><img src="https://github.com/enessen0.png?size=120" width="72" alt=""><br><b>enessen0</b></a><br><sub>Interface, safety rules, themes</sub></td>
+  </tr>
+</table>
 
-PRISM includes a dedicated, safe target workload (`prism.srm.demo.DemoWorkload`) with zero external dependencies, designed to demonstrate process control, **CPU/Memory Limits**, and **OOM Guard** live without risking system stability.
-
-1. **Start the demo workload in a separate terminal:**
-   ```powershell
-   # Windows (PowerShell) — fast direct launch after compile:
-   .\mvnw.cmd -q compile
-   java -cp target\classes prism.srm.demo.DemoWorkload --cpu 50 --memory 256MiB --duration 5m
-
-   # Or via Maven exec:
-   .\mvnw.cmd -q compile exec:java -Dexec.mainClass="prism.srm.demo.DemoWorkload" -Dexec.args="--cpu 50 --memory 256MiB --duration 5m"
-   ```
-   ```bash
-   # Linux / macOS (Bash):
-   ./mvnw -q compile
-   java -cp target/classes prism.srm.demo.DemoWorkload --cpu 50 --memory 256MiB --duration 5m
-   ```
-   *(Options: `--cpu <percent>` e.g. `25` or `50`, `--memory <size>` with unit e.g. `256MiB` or `1GiB`, `--duration <time>` with unit e.g. `5m` or `180s`.)*
-
-2. **In PRISM (`javafx:run`):**
-   - **Process Control:** Search `DemoWorkload` (or the printed PID) in **Processes**. Test **Suspend** (CPU drops to `0.0%`), **Resume** (CPU returns to ~`50%`), **Priority Change**, **Safety Engine** (try killing PRISM or `csrss.exe`), and **End Task / Force Kill**.
-   - **Demonstrate CPU Limit (Job Objects / Duty-Cycle):**
-     1. Select the `DemoWorkload` process -> click **Manage** in the right inspector under *Limits & protection*.
-     2. Click **Set...** next to *CPU limit* and set a lower cap (e.g., `15%`).
-     3. **Observe:** Within seconds, CPU usage drops from ~`50%` and stays capped at `<= 15%` in both PRISM and Windows Task Manager.
-   - **Demonstrate OOM Guard (Memory Policy & Pressure):**
-     1. Launch a larger memory target, e.g. `java -cp target\classes prism.srm.demo.DemoWorkload --cpu 10 --memory 512MiB --duration 5m`.
-     2. Select it in **Processes** -> click **Manage** -> click **Add** under *OOM Guard* (and optionally set a per-process memory limit below `512MiB` or configure OOM Guard thresholds/actions on the **OOM Guard** page).
-     3. **Observe:** OOM Guard tracks the process, logs warnings/interventions on the **OOM Guard** and **Logs** pages, and applies the configured policy action (Lower Priority / Suspend / Terminate) when triggered.
-
-### Console Probes (Historical Checkpoint 1 & Lifecycle Tests)
-
-```powershell
-# Sample hardware metrics (CPU, RAM, Disk, Network)
-.\mvnw.cmd -q test -Dtest=HostMonitoringProbe
-
-# Inspect process discovery, identity stability, and child JVM lifecycle
-.\mvnw.cmd -q test -Dtest=HostProcessProbe
-```
-
----
-
-## Evolution Across Checkpoints
-
-| Checkpoint | Scope | Core Additions | Status |
-|---|---|---|---|
-| **Checkpoint 1 (Milestones 1–5)** | Read-Only Monitoring | Architecture setup, OSHI telemetry backend, Process identity model, rate calculators, basic table view, and console probes. | Completed & Verified |
-| **Checkpoint 2 (Milestones 6–10)** | Interactive Process Control & Safety Engine | Full Win32/JNA process controller (Kill, Suspend, Resume, Priority), `ProtectionRules` safety guard, controllable demo workload (`prism.srm.demo`), Job Object limits, OOM Guard, UI redesign (223 new/refactored files, IBM Plex Sans, dark/light themes, Logs page). | Completed & Verified |
-| **Final (Milestones 11–13 and the final stage)** | Hardening, Linux & macOS, Packaging | Self-contained application images built with `jpackage` for Windows, Linux and macOS; Linux native limits through systemd transient scopes; validated OOM Guard interventions on Windows and Linux; macOS disk and network totals; validation on real Windows, Linux and macOS desktops. | **Released as 1.0.0** |
-
----
-
-## Team & Domain Distribution
-
-| Member | Focus Area & Contributions (Checkpoint 1 & 2) |
-|---|---|
-| [erdemdenizer](https://github.com/erdemdenizer) | **System Architecture, Demo Workload & Packaging**<br>• Initial project foundation, Maven quality gate (ArchUnit, Spotless, SpotBugs, JaCoCo).<br>• Hardware telemetry engine via OSHI (`SystemMetricsSource`), monotonic rate mathematics.<br>• Controllable multi-threaded demo workload (`prism.srm.demo`) for safe destruction targets.<br>• Windows Job Object resource limits, OOM Guard engine, CI pipelines, and repository coordination. |
-| [erencatal](https://github.com/erencatal) | **Process Subsystem & Windows Native Interop**<br>• Full-system process enumeration backend and PID reuse resolution via `(PID, StartTime)`.<br>• Asynchronous detail worker (`ProcessDetailsService`) with coalescing worker queues.<br>• Windows Native Process Controller (`WindowsProcessController`): Win32/JNA bindings for `TerminateProcess`, `OpenThread`/`SuspendThread`/`ResumeThread`, and priority classes.<br>• Win32 error code mapping to typed domain `OperationResult` models, Linux/macOS POSIX signal handling. |
-| [enessen0](https://github.com/enessen0) | **Safety Policy Engine, Interactive UI & Shell Architecture**<br>• High-performance process table model (`ProcessTableModel`) with in-place row reconciliation.<br>• Concurrency bridge (`LatestValueRelay`) eliminating JavaFX UI lag under rapid telemetry ticks.<br>• Safety Policy Engine (`ProtectionRules`, `ProcessControlService`, `ControlMessages`): self-protection and critical system process guard.<br>• Interactive Control UI (`ui/control`, `ui/processes`): dialogs, action bars, confirmation sheets, and status banners.<br>• Visual foundation & theming: `ThemeController`, `TitleBarTint`, bundled IBM Plex Sans typography, 15 CSS stylesheets, scalable icons, and extensive UI scene/snapshot tests (223 integrated files). |
-
-Detailed historical breakdown, milestone progression, and meeting guides: [docs/TEAM_TASKS.md](docs/TEAM_TASKS.md).
+PRISM uses [OSHI](https://github.com/oshi/oshi), [JNA](https://github.com/java-native-access/jna) and
+[OpenJFX](https://openjfx.io); their licenses are in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
