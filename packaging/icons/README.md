@@ -13,12 +13,15 @@ a taskbar.
 | `prism.ico` | Windows (`jpackage --icon`): 16, 20, 24, 32, 40, 48, 64 and 256 px |
 | `prism.png` | Linux (`jpackage --icon`): 512 px |
 | `prism.icns` | macOS (`jpackage --icon`): 16 to 1024 px, from `prism-macos.svg` |
-| `prism-logotype.svg` | The logotype for light backgrounds: the icon beside PRISM, on one line (the README's) |
+| `prism-logotype.svg` | The logotype for light backgrounds: the icon beside PRISM, on one line |
 | `prism-logotype-dark.svg` | The same for dark backgrounds (white text) |
 | `prism-logotype-descriptor.svg` | The icon, PRISM, and the descriptor below it, for light backgrounds |
 | `prism-logotype-descriptor-dark.svg` | The same with the descriptor, for dark backgrounds |
 
 The window icons are in `src/main/resources/prism/srm/app/icon/` (16 to 256 px).
+
+The README's header uses `docs/images/readme/logotype.svg` and `logotype-dark.svg`: the two descriptor
+logotypes with most of the margin around them trimmed, so the logotype lines up with the text below it.
 
 **Construction.**
 - The prism is an exact equilateral triangle: side 138 of 256, and 150 in the small drawing.

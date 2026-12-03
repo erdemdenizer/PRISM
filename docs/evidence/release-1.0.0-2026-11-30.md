@@ -75,6 +75,9 @@ accepted the same way before the focus-ring fix.
 
 ## macOS: `PRISM-1.0.0-macos-arm64.zip` (round 3, 2026-12-02)
 
+On 2026-12-03 the release asset was renamed to `prism-1.0.0-macos-arm64.zip`, lowercase like the Windows and
+Linux archives. The bytes, and so the SHA-256 below, are the same; only the name in the `.sha256` file changed.
+
 Round 2 (`macos-final-2026-11-30.md`) found and fixed the AppleDouble defect and the first-open order, but its archive
 carried the README written before that order was known. Round 3 rebuilt the archive from the release commit.
 

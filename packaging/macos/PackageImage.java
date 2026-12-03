@@ -136,7 +136,7 @@ public final class PackageImage {
             case "x86_64" -> "x64";
             default -> System.getProperty("os.arch");
         };
-        Path archive = WORK.resolve("PRISM-" + version + "-macos-" + arch + ".zip");
+        Path archive = WORK.resolve("prism-" + version + "-macos-" + arch + ".zip");
         // ditto keeps the bundle's symbolic links and execute bits, which a plain zip loses.
         //
         // --norsrc --noextattr is not a tidiness option, it is what makes the archive openable.

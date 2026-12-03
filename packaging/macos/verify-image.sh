@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Verifies a macOS application image of PRISM by what it really does (ADR-0020).
 #
-#   verify-image.sh <PRISM-...-macos-<arch>.zip> <results folder> [image-probe.jar] [window-id.swift]
+#   verify-image.sh <prism-...-macos-<arch>.zip> <results folder> [image-probe.jar] [window-id.swift]
 #
 # Every check is PASS, FAIL, INFO or NOT TESTED in results.tsv; a check that was not carried out is
 # never counted as passed. Exit 0 only when nothing is FAIL or NOT TESTED; the verdict is in summary.txt.
@@ -95,8 +95,9 @@ rep runtime INFO "$(grep -E '^(JAVA_VERSION|IMPLEMENTOR)=' "$bundle/Contents/run
 plist="$bundle/Contents/Info.plist"
 plist_value() { /usr/libexec/PlistBuddy -c "Print :$1" "$plist" 2>/dev/null; }
 # Each key with the value it must have (ADR-0020). The product's version comes from the archive's
-# name, so the bundle cannot simply agree with itself.
-version="$(basename "$archive" | sed -E 's/^PRISM-(.+)-macos-.+\.zip$/\1/')"
+# name, so the bundle cannot simply agree with itself. The name is prism-... since 1.0.0's assets were
+# renamed to match Windows and Linux; PRISM-..., as the 1.0.0 archive was built, is still read.
+version="$(basename "$archive" | sed -E 's/^[Pp][Rr][Ii][Ss][Mm]-(.+)-macos-.+\.zip$/\1/')"
 bundle_version="$(printf '%s' "$version" | sed -E 's/^0\./1./')"
 check plist-CFBundleIdentifier "$(is "$(plist_value CFBundleIdentifier)" 'org.prism.srm')" \
     "$(plist_value CFBundleIdentifier): the team identifier, no personal name"
